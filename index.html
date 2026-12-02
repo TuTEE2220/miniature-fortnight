@@ -525,7 +525,7 @@
       <div id="qrTxtModel" style="font-size:12px;color:#64748b;margin-bottom:10px;"></div>
       <div class="field" style="text-align:left;margin-bottom:12px;">
         <label style="font-size:11px;color:#475569;">ลิงก์เว็บแอปที่ฝังใน QR (สแกนด้วยกล้องมือถือแล้วเด้งเข้าหน้ากรอกทันที)</label>
-        <input id="inQrBaseUrl" class="input" style="font-size:11px;padding:8px 10px;" placeholder="วางลิงก์ /exec ของเว็บแอป" oninput="updateQrBaseUrl(this.value)" />
+        <input id="inQrBaseUrl" class="input" style="font-size:11px;padding:8px 10px;" placeholder="https://script.google.com/macros/s/AKfycby-POXsxB2FrPx_rogtqW__bCbqLTgKNGcxknkh4y5pkvG57wEm4tDwopQCavt97jo/exec" oninput="updateQrBaseUrl(this.value)" />
       </div>
       <button type="button" class="btn btn-primary btn-full" onclick="downloadQrSvg()">ดาวน์โหลดสติกเกอร์ QR (.SVG)</button>
     </div>
@@ -573,7 +573,7 @@
 
 <script>
   // วางลิงก์ /exec ของ Google Apps Script API ตรงนี้ (หรือตั้งค่าผ่านหน้าเจ้าหน้าที่ก็ได้)
-  var DEFAULT_API_URL = '';
+  var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby-POXsxB2FrPx_rogtqW__bCbqLTgKNGcxknkh4y5pkvG57wEm4tDwopQCavt97jo/exec';
 
   function getApiUrl() {
     var url = (DEFAULT_API_URL || '').trim();
