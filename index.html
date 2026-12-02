@@ -191,9 +191,11 @@
     }
     @media (max-width: 600px) { .a4-grid { grid-template-columns: repeat(2, 1fr); } }
     .sticker-card {
-      border: 1.5px dashed #94a3b8; border-radius: 12px; padding: 12px 10px;
-      text-align: center; background: #fff; break-inside: avoid; page-break-inside: avoid;
+      position: relative; border: 1.5px dashed #94a3b8; border-radius: 12px; padding: 12px 10px;
+      text-align: center; background: #fff; break-inside: avoid; page-break-inside: avoid; cursor: pointer;
     }
+    .sticker-card.unselected { opacity: 0.4; border-color: #e2e8f0; background: #f8fafc; }
+    .sticker-chk { position: absolute; top: 8px; right: 8px; width: 17px; height: 17px; accent-color: #10b981; cursor: pointer; }
     .sticker-cat {
       display: inline-block; font-size: 10px; font-weight: 700; color: #065f46;
       background: #dcfce7; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
@@ -217,6 +219,8 @@
         display: none !important;
       }
       .a4-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; }
+      .sticker-card.unselected { display: none !important; }
+      .sticker-chk { display: none !important; }
     }
   </style>
 </head>
@@ -322,7 +326,8 @@
         <button type="button" class="btn btn-outline btn-sm" onclick="saveApiUrlAdmin()">บันทึกลิงก์ API</button>
       </div>
     </div>
-    <div class="flex-row">
+    <div class="flex-row" style="flex-wrap:wrap;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="openAlertSettingsModal()">แจ้งเตือนเมล</button>
       <button type="button" class="btn btn-outline btn-sm" onclick="openModal('changePinModal')">เปลี่ยนรหัส</button>
       <button type="button" class="btn btn-outline btn-sm" onclick="refreshAdmin()">รีเฟรช</button>
       <button type="button" class="btn btn-dark btn-sm" onclick="exitAdmin()">กลับหน้าสแกน</button>
@@ -355,7 +360,7 @@
           <tr>
             <th>รหัส / หมวดหมู่</th>
             <th>สถานะ</th>
-            <th>ผู้ยืม / ทะเบียนรถ</th>
+            <th>ผู้ยืม / เบอร์โทร / ทะเบียน</th>
             <th>วันยืม / กี่วัน / กำหนดคืน</th>
             <th>จัดการ / QR</th>
           </tr>
@@ -385,7 +390,7 @@
             <th>วัน-เวลา</th>
             <th>รายการ</th>
             <th>อุปกรณ์</th>
-            <th>ผู้ดำเนินการ / ทะเบียน</th>
+            <th>ผู้ดำเนินการ / เบอร์โทร / ทะเบียน</th>
             <th>จำนวนวัน / กำหนดคืน</th>
             <th>รูปถ่าย</th>
           </tr>
@@ -428,14 +433,15 @@
         <label>หมวดหมู่ *</label>
         <select id="nCat" class="select">
           <option value="Data Logger">Data Logger (เท็ม)</option>
-          <option value="ถังไก่">ถังไก่ </option>
+          <option value="ถังไก่">ถังไก่</option>
           <option value="รองเท้าบูท">รองเท้าบูท</option>
           <option value="แฮนด์ลิฟ">แฮนด์ลิฟ</option>
           <option value="ชุดกาวน์">ชุดกาวน์</option>
           <option value="ฟรอล์ย">ฟรอล์ย</option>
           <option value="แผงกั้นอุณหภูมิ">แผงกั้นอุณหภูมิ</option>
-          <option value="รถเข็น">รถเข็น</option>  
-          <option value="ผ้าคลุมไก่">ผ้าคลุมไก่</option>  
+          <option value="รถเข็น">รถเข็น</option>
+          <option value="ผ้าคลุมไก่">ผ้าคลุมไก่</option>
+          <option value="อุปกรณ์อื่นๆ">อุปกรณ์อื่นๆ</option>
         </select>
       </div>
       <div class="field"><label>รหัสอุปกรณ์ *</label><input id="nId" class="input" placeholder="เช่น DL-003" /></div>
@@ -467,17 +473,18 @@
           <input id="eId" class="input" placeholder="เช่น DL-001" />
         </div>
         <div class="field">
-          <label>หมวดหมู่*</label>
+          <label>หมวดหมู่ *</label>
           <select id="eCat" class="select">
           <option value="Data Logger">Data Logger (เท็ม)</option>
-          <option value="ถังไก่">ถังไก่ </option>
+          <option value="ถังไก่">ถังไก่</option>
           <option value="รองเท้าบูท">รองเท้าบูท</option>
           <option value="แฮนด์ลิฟ">แฮนด์ลิฟ</option>
           <option value="ชุดกาวน์">ชุดกาวน์</option>
           <option value="ฟรอล์ย">ฟรอล์ย</option>
           <option value="แผงกั้นอุณหภูมิ">แผงกั้นอุณหภูมิ</option>
-          <option value="รถเข็น">รถเข็น</option>  
-          <option value="ผ้าคลุมไก่">ผ้าคลุมไก่</option>  
+          <option value="รถเข็น">รถเข็น</option>
+          <option value="ผ้าคลุมไก่">ผ้าคลุมไก่</option>
+          <option value="อุปกรณ์อื่นๆ">อุปกรณ์อื่นๆ</option>
           </select>
         </div>
       </div>
@@ -496,9 +503,12 @@
       <div id="eHolderWrap" class="hidden" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px;">
         <div class="row-2">
           <div class="field"><label>ชื่อผู้ยืม</label><input id="eBorrower" class="input" /></div>
-          <div class="field"><label>เลขทะเบียนรถ</label><input id="eVehicle" class="input" /></div>
+          <div class="field"><label>เบอร์โทร</label><input id="ePhone" class="input" type="tel" /></div>
         </div>
-        <div class="field" style="margin-bottom:0;"><label>วันที่กำหนดคืน</label><input id="eDueDate" class="input" type="date" /></div>
+        <div class="row-2">
+          <div class="field" style="margin-bottom:0;"><label>เลขทะเบียนรถ</label><input id="eVehicle" class="input" /></div>
+          <div class="field" style="margin-bottom:0;"><label>วันที่กำหนดคืน</label><input id="eDueDate" class="input" type="date" /></div>
+        </div>
       </div>
       <div class="field">
         <label>หมายเหตุ</label>
@@ -533,7 +543,7 @@
       <div id="qrTxtModel" style="font-size:12px;color:#64748b;margin-bottom:10px;"></div>
       <div class="field" style="text-align:left;margin-bottom:12px;">
         <label style="font-size:11px;color:#475569;">ลิงก์เว็บแอปที่ฝังใน QR (สแกนด้วยกล้องมือถือแล้วเด้งเข้าหน้ากรอกทันที)</label>
-        <input id="inQrBaseUrl" class="input" style="font-size:11px;padding:8px 10px;" placeholder="https://script.google.com/macros/s/AKfycby-POXsxB2FrPx_rogtqW__bCbqLTgKNGcxknkh4y5pkvG57wEm4tDwopQCavt97jo/exec" oninput="updateQrBaseUrl(this.value)" />
+        <input id="inQrBaseUrl" class="input" style="font-size:11px;padding:8px 10px;" placeholder="วางลิงก์ /exec ของเว็บแอป" oninput="updateQrBaseUrl(this.value)" />
       </div>
       <button type="button" class="btn btn-primary btn-full" onclick="downloadQrSvg()">ดาวน์โหลดสติกเกอร์ QR (.SVG)</button>
     </div>
@@ -548,15 +558,48 @@
       <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('qrPrintModal')">ปิด</button>
     </div>
     <div class="modal-b" style="overflow-y:auto;">
-      <div class="field no-print" style="margin-bottom:14px;">
+      <div class="field no-print" style="margin-bottom:10px;">
         <label style="font-size:12px;color:#475569;">ลิงก์เว็บแอปที่ฝังใน QR (เปลี่ยนได้ก่อนสั่งพิมพ์)</label>
-        <input id="inPrintBaseUrl" class="input" style="font-size:12px;padding:8px 10px;" placeholder="วางลิงก์ /exec ของเว็บแอป" oninput="updatePrintBaseUrl(this.value)" />
+        <input id="inPrintBaseUrl" class="input" style="font-size:12px;padding:8px 10px;" placeholder="วางลิงก์เว็บ GitHub / Netlify" oninput="updatePrintBaseUrl(this.value)" />
+      </div>
+      <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;background:#f8fafc;padding:8px 12px;border-radius:10px;border:1px solid #e2e8f0;">
+        <span id="printSelectedCount" style="font-size:12px;font-weight:700;color:#065f46;">เลือกพิมพ์ 0 รายการ</span>
+        <div class="flex-row">
+          <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllPrintStickers(true)">เลือกทั้งหมด</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllPrintStickers(false)">ไม่เลือกเลย</button>
+        </div>
       </div>
       <div id="qrPrintGrid" class="a4-grid"></div>
     </div>
     <div class="modal-f">
       <button type="button" class="btn btn-outline" onclick="closeModal('qrPrintModal')">ปิด</button>
       <button type="button" class="btn btn-primary" onclick="window.print()">สั่งพิมพ์ / บันทึกเป็น PDF (A4)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: ALERT EMAIL SETTINGS ==================== -->
+<div id="alertSettingsModal" class="modal-bg hidden" onclick="if(event.target===this) closeModal('alertSettingsModal')">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-h">
+      <strong>ตั้งค่าอีเมลแจ้งเตือนเกินกำหนดคืน</strong>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('alertSettingsModal')">ปิด</button>
+    </div>
+    <div class="modal-b">
+      <div class="field">
+        <label>รายชื่ออีเมลผู้รับแจ้งเตือน (คั่นด้วยเครื่องหมายจุลภาค , หรือขึ้นบรรทัดใหม่)</label>
+        <textarea id="inAlertEmails" class="input" rows="3" placeholder="เช่น admin@company.com, manager@company.com"></textarea>
+      </div>
+      <div style="font-size:12px;color:#64748b;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px;margin-bottom:12px;">
+        เมื่อมีผู้ยืมเกินกำหนดคืน ระบบจะส่งอีเมลพร้อมรายละเอียด <strong>รหัสอุปกรณ์, ชื่อผู้ยืม, เบอร์โทร, ทะเบียนรถ, วันยืม และจำนวนวันที่เกิน</strong> ไปยังอีเมลที่ระบุไว้ทั้งหมด
+      </div>
+      <button type="button" id="btnSendAlertNow" class="btn btn-outline btn-full btn-sm" onclick="sendAlertNow()" style="border-color:#fca5a5;color:#dc2626;">
+        ทดสอบส่งอีเมลแจ้งเตือนค้างคืนตอนนี้
+      </button>
+    </div>
+    <div class="modal-f">
+      <button type="button" class="btn btn-outline" onclick="closeModal('alertSettingsModal')">ยกเลิก</button>
+      <button type="button" id="btnSaveAlertEmails" class="btn btn-primary" onclick="saveAlertEmails()">บันทึกรายชื่ออีเมล</button>
     </div>
   </div>
 </div>
@@ -581,7 +624,7 @@
 
 <script>
   // วางลิงก์ /exec ของ Google Apps Script API ตรงนี้ (หรือตั้งค่าผ่านหน้าเจ้าหน้าที่ก็ได้)
-  var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby-POXsxB2FrPx_rogtqW__bCbqLTgKNGcxknkh4y5pkvG57wEm4tDwopQCavt97jo/exec';
+  var DEFAULT_API_URL = '';
 
   function getApiUrl() {
     var url = (DEFAULT_API_URL || '').trim();
@@ -657,13 +700,13 @@
   var LOCAL_DB = {
     items: [
       { id: 'DL-001', category: 'Data Logger', model: 'Elitech RC-5+', status: 'ว่าง', borrowerName: '', vehicleNo: '', borrowedAt: '', borrowDays: '', dueDate: '', photoUrl: '', note: 'พร้อมใช้งาน', updatedAt: nowText() },
-      { id: 'DL-002', category: 'Data Logger', model: 'Testo 174T', status: 'กำลังใช้งาน', borrowerName: 'สมชาย ใจดี', vehicleNo: '70-4821 กทม.', borrowedAt: nowText(), borrowDays: '2', dueDate: calcDueIso('', -1), photoUrl: '', note: 'ยืม 2 วัน', updatedAt: nowText() },
+      { id: 'DL-002', category: 'Data Logger', model: 'Testo 174T', status: 'กำลังใช้งาน', borrowerName: 'สมชาย ใจดี', borrowerPhone: '081-234-5678', vehicleNo: '70-4821 กทม.', borrowedAt: nowText(), borrowDays: '2', dueDate: calcDueIso('', -1), photoUrl: '', note: 'ยืม 2 วัน', updatedAt: nowText() },
       { id: 'SC-001', category: 'สแกนเนอร์', model: 'Zebra Handheld TC21', status: 'ว่าง', borrowerName: '', vehicleNo: '', borrowedAt: '', borrowDays: '', dueDate: '', photoUrl: '', note: 'พร้อมใช้งาน', updatedAt: nowText() },
       { id: 'TB-001', category: 'แท็บเล็ต', model: 'Samsung Galaxy Tab A9', status: 'ว่าง', borrowerName: '', vehicleNo: '', borrowedAt: '', borrowDays: '', dueDate: '', photoUrl: '', note: 'พร้อมใช้งาน', updatedAt: nowText() },
       { id: 'KY-001', category: 'กุญแจ/บัตรน้ำมัน', model: 'บัตรน้ำมัน Fleet Card #01', status: 'ว่าง', borrowerName: '', vehicleNo: '', borrowedAt: '', borrowDays: '', dueDate: '', photoUrl: '', note: 'พร้อมใช้งาน', updatedAt: nowText() }
     ],
     logs: [
-      { id: 'TX-1001', timestamp: nowText(), action: 'ยืม', itemId: 'DL-002', category: 'Data Logger', personName: 'สมชาย ใจดี', vehicleNo: '70-4821 กทม.', borrowDays: '2', dueDate: calcDueIso('', -1), photoUrl: '', note: 'ยืม 2 วัน (ส่งสินค้าห้องเย็น)' }
+      { id: 'TX-1001', timestamp: nowText(), action: 'ยืม', itemId: 'DL-002', category: 'Data Logger', personName: 'สมชาย ใจดี', phone: '081-234-5678', vehicleNo: '70-4821 กทม.', borrowDays: '2', dueDate: calcDueIso('', -1), photoUrl: '', note: 'ยืม 2 วัน (ส่งสินค้าห้องเย็น)' }
     ]
   };
   try {
@@ -685,7 +728,9 @@
     qrTarget: null,
     editOrigId: '',
     adminDevicePhotoDataUrl: null,
-    webAppUrl: ''
+    webAppUrl: '',
+    alertEmails: '',
+    selectedPrintIds: {}
   };
 
   /* ==================== QR DECODER (LIVE + PHOTO MULTI-PASS) ==================== */
@@ -917,15 +962,18 @@
     if (item.status === 'ว่าง') {
       heading.textContent = 'กรอกข้อมูลการยืมอุปกรณ์';
       wrap.innerHTML =
-        '<div class="field"><label>1. ชื่อผู้ยืม *</label><input id="fName" class="input" type="text" placeholder="ระบุชื่อ-นามสกุล พขร." /></div>' +
-        '<div class="field"><label>2. เลขทะเบียนรถ *</label><input id="fVeh" class="input" type="text" placeholder="เช่น 70-4821 กทม." /></div>' +
         '<div class="row-2">' +
-          '<div class="field"><label>3. วัน-เวลาที่ยืม *</label><input id="fBT" class="input" type="datetime-local" value="' + nowDTLocal() + '" onchange="updateDuePreview()" /></div>' +
+          '<div class="field"><label>1. ชื่อผู้ยืม *</label><input id="fName" class="input" type="text" placeholder="ระบุชื่อ พขร." /></div>' +
+          '<div class="field"><label>2. เบอร์โทรติดต่อ *</label><input id="fPhone" class="input" type="tel" placeholder="08x-xxx-xxxx" /></div>' +
+        '</div>' +
+        '<div class="field"><label>3. เลขทะเบียนรถ *</label><input id="fVeh" class="input" type="text" placeholder="เช่น 70-4821 กทม." /></div>' +
+        '<div class="row-2">' +
+          '<div class="field"><label>4. วัน-เวลาที่ยืม *</label><input id="fBT" class="input" type="datetime-local" value="' + nowDTLocal() + '" onchange="updateDuePreview()" /></div>' +
           '<div class="field"><label>ยืมกี่วัน *</label><input id="fDays" class="input" type="number" min="1" max="30" value="1" oninput="updateDuePreview()" /></div>' +
         '</div>' +
         '<div id="duePreviewBox" style="font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #bbf7d0;border-radius:10px;padding:8px 12px;margin-bottom:14px;">กำหนดคืน: <strong>' + calcDueIso('', 1) + '</strong> (หากเกินกำหนด เจ้าหน้าที่จะติดต่อกลับ)</div>' +
         '<div class="field">' +
-          '<label>4. ถ่ายรูปตัวอุปกรณ์ *</label>' +
+          '<label>5. ถ่ายรูปตัวอุปกรณ์ *</label>' +
           '<label for="fPhoto" class="photo-box">📷 แตะเพื่อถ่ายรูปตัวอุปกรณ์<input id="fPhoto" type="file" accept="image/*" capture="environment" class="hidden" onchange="onFormPhoto(this)" /></label>' +
           (!hasGas() ? '<button type="button" class="btn btn-outline btn-sm btn-full" style="margin-top:6px;" onclick="useSimPhoto()">ใช้รูปถ่ายจำลอง (โหมดพรีวิว)</button>' : '') +
           '<img id="fPhotoPrev" class="photo-prev hidden" alt="รูปตัวอุปกรณ์" />' +
@@ -935,7 +983,7 @@
       heading.textContent = 'บันทึกการคืนอุปกรณ์';
       wrap.innerHTML =
         '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;font-size:12px;margin-bottom:14px;">' +
-          '<div>ผู้ยืม: <strong>' + esc(item.borrowerName) + '</strong> • ทะเบียน: <strong>' + esc(item.vehicleNo) + '</strong></div>' +
+          '<div>ผู้ยืม: <strong>' + esc(item.borrowerName) + '</strong> (' + esc(item.borrowerPhone || '-') + ') • ทะเบียน: <strong>' + esc(item.vehicleNo) + '</strong></div>' +
           '<div>วันยืม: ' + esc(item.borrowedAt) + ' (' + esc(item.borrowDays || '1') + ' วัน) • กำหนดคืน: <strong>' + esc(item.dueDate) + '</strong></div>' +
         '</div>' +
         '<div class="field"><label>1. ชื่อผู้คืน *</label><input id="fRetName" class="input" type="text" value="' + esc(item.borrowerName) + '" placeholder="ระบุชื่อผู้คืน" /></div>' +
@@ -992,19 +1040,20 @@
 
   function submitBorrow() {
     var name = document.getElementById('fName').value.trim();
+    var phone = document.getElementById('fPhone').value.trim();
     var veh  = document.getElementById('fVeh').value.trim();
     var btRaw = document.getElementById('fBT').value;
     var days = Math.max(1, parseInt(document.getElementById('fDays').value, 10) || 1);
     var due  = calcDueIso(btRaw, days);
     var btTxt = fmtDTLocal(btRaw);
 
-    if (!name || !veh) { toast('กรุณากรอกชื่อผู้ยืมและเลขทะเบียนรถ', 'err'); return; }
+    if (!name || !phone || !veh) { toast('กรุณากรอกชื่อผู้ยืม เบอร์โทร และเลขทะเบียนรถให้ครบ', 'err'); return; }
     if (!STATE.photoDataUrl) { toast('กรุณาถ่ายรูปตัวอุปกรณ์ก่อนยืนยัน', 'err'); return; }
 
     var btn = document.getElementById('btnSubmitForm');
     if (hasGas()) {
       btn.disabled = true; btn.textContent = 'กำลังอัปโหลดรูปและบันทึก...';
-      callApi('borrow', { itemId: STATE.currentItem.id, borrowerName: name, vehicleNo: veh, borrowTime: btTxt, borrowDays: days, dueDate: due, photoDataUrl: STATE.photoDataUrl })
+      callApi('borrow', { itemId: STATE.currentItem.id, borrowerName: name, borrowerPhone: phone, vehicleNo: veh, borrowTime: btTxt, borrowDays: days, dueDate: due, photoDataUrl: STATE.photoDataUrl })
         .then(function(res) {
           btn.disabled = false; btn.textContent = 'ยืนยันการยืมอุปกรณ์';
           if (!res || !res.ok) { toast((res && res.error) || 'ไม่สำเร็จ', 'err'); return; }
@@ -1013,12 +1062,12 @@
         .catch(function(e) { btn.disabled = false; btn.textContent = 'ยืนยันการยืมอุปกรณ์'; toast(e.message, 'err'); });
     } else {
       var target = LOCAL_DB.items.find(function(x){ return x.id === STATE.currentItem.id; });
-      target.status = 'กำลังใช้งาน'; target.borrowerName = name; target.vehicleNo = veh;
+      target.status = 'กำลังใช้งาน'; target.borrowerName = name; target.borrowerPhone = phone; target.vehicleNo = veh;
       target.borrowedAt = btTxt; target.borrowDays = String(days); target.dueDate = due;
       target.photoUrl = STATE.photoDataUrl; target.note = 'ยืม ' + days + ' วัน'; target.updatedAt = nowText();
-      LOCAL_DB.logs.unshift({ id: 'TX-' + String(Date.now()).slice(-5), timestamp: btTxt, action: 'ยืม', itemId: target.id, category: target.category, personName: name, vehicleNo: veh, borrowDays: days, dueDate: due, photoUrl: STATE.photoDataUrl, note: 'ยืม ' + days + ' วัน' });
+      LOCAL_DB.logs.unshift({ id: 'TX-' + String(Date.now()).slice(-5), timestamp: btTxt, action: 'ยืม', itemId: target.id, category: target.category, personName: name, phone: phone, vehicleNo: veh, borrowDays: days, dueDate: due, photoUrl: STATE.photoDataUrl, note: 'ยืม ' + days + ' วัน' });
       saveLocal();
-      showReceipt({ action: 'ยืม', itemId: target.id, category: target.category, model: target.model, personName: name, vehicleNo: veh, borrowTime: btTxt, borrowDays: days, dueDate: due });
+      showReceipt({ action: 'ยืม', itemId: target.id, category: target.category, model: target.model, personName: name, phone: phone, vehicleNo: veh, borrowTime: btTxt, borrowDays: days, dueDate: due });
     }
   }
 
@@ -1057,6 +1106,7 @@
     document.getElementById('rcDetails').innerHTML = rc.action === 'ยืม'
       ? '<div><strong>อุปกรณ์:</strong> ' + esc(rc.itemId) + ' (' + esc(rc.model) + ')</div>' +
         '<div><strong>ผู้ยืม:</strong> ' + esc(rc.personName) + '</div>' +
+        '<div><strong>เบอร์โทร:</strong> ' + esc(rc.phone || '-') + '</div>' +
         '<div><strong>ทะเบียนรถ:</strong> ' + esc(rc.vehicleNo) + '</div>' +
         '<div><strong>วัน-เวลายืม:</strong> ' + esc(rc.borrowTime) + ' (' + esc(rc.borrowDays) + ' วัน)</div>' +
         '<div><strong>กำหนดคืน:</strong> <span style="color:#059669;font-weight:700;">' + esc(rc.dueDate) + '</span></div>'
@@ -1101,6 +1151,7 @@
           btn.disabled = false; btn.textContent = 'เข้าดูข้อมูล';
           if (!res || !res.ok) { toast((res && res.error) || 'รหัสไม่ถูกต้อง', 'err'); return; }
           STATE.adminPin = pin;
+          STATE.alertEmails = res.alertEmails || '';
           STATE.adminItems = res.items || [];
           STATE.adminLogs = res.logs || [];
           enterAdminView();
@@ -1138,7 +1189,7 @@
     if (hasGas()) {
       callApi('adminLoad', { pin: STATE.adminPin })
         .then(function(res){
-          if (res && res.ok) { STATE.adminItems = res.items || []; STATE.adminLogs = res.logs || []; renderAdmin(); toast('อัปเดตแล้ว', 'ok'); }
+          if (res && res.ok) { STATE.alertEmails = res.alertEmails || STATE.alertEmails; STATE.adminItems = res.items || []; STATE.adminLogs = res.logs || []; renderAdmin(); toast('อัปเดตแล้ว', 'ok'); }
         });
     } else {
       var t = todayIso();
@@ -1180,7 +1231,7 @@
           '<div><strong>' + esc(i.id) + '</strong> (' + esc(i.category) + ')<br/><span style="font-size:11px;color:#64748b;">' + esc(i.model) + '</span></div>' +
         '</div></td>' +
         '<td><span class="badge ' + bc + '">' + esc(stTxt) + '</span></td>' +
-        '<td>' + (i.borrowerName ? '<strong>' + esc(i.borrowerName) + '</strong><br/><span style="font-size:11px;color:#64748b;">' + esc(i.vehicleNo) + '</span>' : '-') + '</td>' +
+        '<td>' + (i.borrowerName ? '<strong>' + esc(i.borrowerName) + '</strong>' + (i.borrowerPhone ? ' • <a href="tel:' + esc(i.borrowerPhone) + '" style="color:#059669;font-weight:700;text-decoration:none;">' + esc(i.borrowerPhone) + '</a>' : '') + '<br/><span style="font-size:11px;color:#64748b;">' + esc(i.vehicleNo) + '</span>' : '-') + '</td>' +
         '<td style="font-size:12px;">' + (i.status === 'กำลังใช้งาน' ? 'ยืม: ' + esc(i.borrowedAt) + ' (' + esc(i.borrowDays) + ' วัน)<br/><span style="color:' + (i.isOverdue ? '#dc2626;font-weight:700' : '#059669') + ';">กำหนดคืน: ' + esc(i.dueDate) + '</span>' : esc(i.updatedAt)) + '</td>' +
         '<td><div class="flex-row"><button type="button" class="btn btn-outline btn-sm" onclick="openEditItemModal(\'' + esc(i.id) + '\')">แก้ไข</button><button type="button" class="btn btn-outline btn-sm" onclick="openQrModal(\'' + esc(i.id) + '\')">QR</button>' + fixBtn + '</div></td>' +
       '</tr>';
@@ -1203,7 +1254,7 @@
         '<td style="font-size:12px;">' + esc(l.timestamp) + '</td>' +
         '<td><span class="badge ' + (l.action === 'ยืม' ? 'b-used' : 'b-free') + '">' + esc(l.action) + '</span></td>' +
         '<td><strong>' + esc(l.itemId) + '</strong><br/><span style="font-size:11px;color:#64748b;">' + esc(l.category) + '</span></td>' +
-        '<td><strong>' + esc(l.personName) + '</strong><br/><span style="font-size:11px;color:#64748b;">' + esc(l.vehicleNo || '-') + '</span></td>' +
+        '<td><strong>' + esc(l.personName) + '</strong>' + (l.phone ? ' • <span style="color:#059669;font-size:12px;">' + esc(l.phone) + '</span>' : '') + '<br/><span style="font-size:11px;color:#64748b;">' + esc(l.vehicleNo || '-') + '</span></td>' +
         '<td style="font-size:12px;">' + (l.borrowDays ? esc(l.borrowDays) + ' วัน • ' : '') + esc(l.dueDate || '-') + '</td>' +
         '<td>' + pCell + '</td>' +
       '</tr>';
@@ -1256,6 +1307,7 @@
     document.getElementById('eModel').value = item.model || '';
     document.getElementById('eStatus').value = item.status || 'ว่าง';
     document.getElementById('eBorrower').value = item.borrowerName || '';
+    document.getElementById('ePhone').value = item.borrowerPhone || '';
     document.getElementById('eVehicle').value = item.vehicleNo || '';
     document.getElementById('eDueDate').value = item.dueDate || '';
     document.getElementById('eNote').value = item.note || '';
@@ -1270,6 +1322,7 @@
     var model = document.getElementById('eModel').value.trim();
     var st = document.getElementById('eStatus').value;
     var borrower = document.getElementById('eBorrower').value.trim();
+    var bPhone = document.getElementById('ePhone').value.trim();
     var veh = document.getElementById('eVehicle').value.trim();
     var due = document.getElementById('eDueDate').value;
     var note = document.getElementById('eNote').value.trim();
@@ -1278,7 +1331,7 @@
     if (hasGas()) {
       var btn = document.getElementById('btnSaveEditItem');
       btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
-      callApi('adminEdit', { pin: STATE.adminPin, origId: STATE.editOrigId, itemId: newId, category: cat, model: model, status: st, borrowerName: borrower, vehicleNo: veh, dueDate: due, note: note, devicePhotoDataUrl: STATE.adminDevicePhotoDataUrl || '' })
+      callApi('adminEdit', { pin: STATE.adminPin, origId: STATE.editOrigId, itemId: newId, category: cat, model: model, status: st, borrowerName: borrower, borrowerPhone: bPhone, vehicleNo: veh, dueDate: due, note: note, devicePhotoDataUrl: STATE.adminDevicePhotoDataUrl || '' })
         .then(function(res){
           btn.disabled = false; btn.textContent = 'บันทึกการแก้ไข';
           if (!res || !res.ok) { toast((res && res.error) || 'แก้ไขไม่สำเร็จ', 'err'); return; }
@@ -1295,7 +1348,7 @@
       target.note = note; target.updatedAt = nowText();
       if (STATE.adminDevicePhotoDataUrl) target.devicePhotoUrl = STATE.adminDevicePhotoDataUrl;
       if (st === 'กำลังใช้งาน') {
-        target.borrowerName = borrower; target.vehicleNo = veh; target.dueDate = due;
+        target.borrowerName = borrower; target.borrowerPhone = bPhone; target.vehicleNo = veh; target.dueDate = due;
         if (!target.borrowedAt) target.borrowedAt = nowText();
       } else {
         target.borrowerName = ''; target.vehicleNo = ''; target.borrowedAt = ''; target.borrowDays = ''; target.dueDate = '';
@@ -1414,9 +1467,9 @@
       if (!lq) return true;
       return (l.itemId + ' ' + l.category + ' ' + l.personName + ' ' + l.vehicleNo + ' ' + l.note).toLowerCase().indexOf(lq) !== -1;
     });
-    var rows = [['Tx_ID', 'Timestamp', 'Action', 'Item_ID', 'Category', 'Person_Name', 'Vehicle_No', 'Borrow_Days', 'Due_Date', 'Photo_URL', 'Note']];
+    var rows = [['Tx_ID', 'Timestamp', 'Action', 'Item_ID', 'Category', 'Person_Name', 'Phone', 'Vehicle_No', 'Borrow_Days', 'Due_Date', 'Photo_URL', 'Note']];
     fLogs.forEach(function(l) {
-      rows.push([l.id, l.timestamp, l.action, l.itemId, l.category, l.personName, l.vehicleNo, l.borrowDays, l.dueDate, l.photoUrl, l.note]);
+      rows.push([l.id, l.timestamp, l.action, l.itemId, l.category, l.personName, l.phone || '', l.vehicleNo, l.borrowDays, l.dueDate, l.photoUrl, l.note]);
     });
     var csv = '\uFEFF' + rows.map(function(r){ return r.map(function(v){ return '"' + String(v || '').replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -1435,8 +1488,20 @@
     var base = STATE.webAppUrl || '';
     if (!base) { try { base = localStorage.getItem('eq_v4_base_url') || ''; } catch (e) {} }
     document.getElementById('inPrintBaseUrl').value = base;
+    STATE.selectedPrintIds = {};
+    STATE.adminItems.forEach(function(it) { STATE.selectedPrintIds[it.id] = true; });
     renderQrPrintGrid();
     openModal('qrPrintModal');
+  }
+
+  function toggleAllPrintStickers(checked) {
+    STATE.adminItems.forEach(function(it) { STATE.selectedPrintIds[it.id] = checked; });
+    renderQrPrintGrid();
+  }
+
+  function toggleStickerPick(id) {
+    STATE.selectedPrintIds[id] = !STATE.selectedPrintIds[id];
+    renderQrPrintGrid();
   }
 
   function updatePrintBaseUrl(val) {
@@ -1448,15 +1513,62 @@
   function renderQrPrintGrid() {
     var grid = document.getElementById('qrPrintGrid');
     if (!grid) return;
+    var count = 0;
     grid.innerHTML = STATE.adminItems.map(function(it) {
+      var isSel = Boolean(STATE.selectedPrintIds[it.id]);
+      if (isSel) count++;
       var payload = getQrPayload(it.id);
-      return '<div class="sticker-card">' +
+      return '<div class="sticker-card ' + (isSel ? '' : 'unselected') + '" onclick="toggleStickerPick(\'' + esc(it.id) + '\')">' +
+        '<input type="checkbox" class="sticker-chk" ' + (isSel ? 'checked' : '') + ' onclick="event.stopPropagation();toggleStickerPick(\'' + esc(it.id) + '\')" />' +
         '<div class="sticker-cat">' + esc(it.category) + '</div>' +
         '<div style="display:flex;justify-content:center;">' + buildQrSvg(payload, 132) + '</div>' +
         '<div style="font-family:monospace;font-size:16px;font-weight:800;margin-top:6px;color:#0f172a;">' + esc(it.id) + '</div>' +
         '<div style="font-size:11px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(it.model) + '</div>' +
       '</div>';
     }).join('');
+    var cntEl = document.getElementById('printSelectedCount');
+    if (cntEl) cntEl.textContent = 'เลือกพิมพ์ ' + count + ' / ' + STATE.adminItems.length + ' รายการ';
+  }
+
+  /* ==================== ALERT EMAIL SETTINGS ==================== */
+  function openAlertSettingsModal() {
+    document.getElementById('inAlertEmails').value = STATE.alertEmails || '';
+    openModal('alertSettingsModal');
+  }
+
+  function saveAlertEmails() {
+    var emails = document.getElementById('inAlertEmails').value.trim();
+    if (hasGas()) {
+      var btn = document.getElementById('btnSaveAlertEmails');
+      btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+      callApi('adminSaveEmails', { pin: STATE.adminPin, emails: emails })
+        .then(function(res) {
+          btn.disabled = false; btn.textContent = 'บันทึกรายชื่ออีเมล';
+          if (!res || !res.ok) { toast((res && res.error) || 'บันทึกไม่สำเร็จ', 'err'); return; }
+          STATE.alertEmails = res.alertEmails || '';
+          closeModal('alertSettingsModal');
+          toast('บันทึกรายชื่ออีเมลแจ้งเตือนแล้ว', 'ok');
+        })
+        .catch(function(e) { btn.disabled = false; btn.textContent = 'บันทึกรายชื่ออีเมล'; toast(e.message, 'err'); });
+    } else {
+      STATE.alertEmails = emails;
+      closeModal('alertSettingsModal');
+      toast('บันทึกรายชื่ออีเมลเรียบร้อย (โหมดพรีวิว)', 'info');
+    }
+  }
+
+  function sendAlertNow() {
+    if (!hasGas()) { toast('โหมดพรีวิว: ในระบบจริงจะส่งอีเมลพร้อมรายละเอียดค้างคืนไปยังผู้รับที่ตั้งไว้ทันที', 'info'); return; }
+    var btn = document.getElementById('btnSendAlertNow');
+    btn.disabled = true; btn.textContent = 'กำลังตรวจสอบและส่งเมล...';
+    callApi('adminSendAlert', { pin: STATE.adminPin })
+      .then(function(res) {
+        btn.disabled = false; btn.textContent = 'ทดสอบส่งอีเมลแจ้งเตือนค้างคืนตอนนี้';
+        if (!res || !res.ok) { toast((res && res.error) || 'ไม่สำเร็จ', 'err'); return; }
+        if (res.sent) toast('ส่งแจ้งเตือนค้างคืน ' + res.count + ' รายการไปยัง ' + res.recipients + ' แล้ว', 'ok');
+        else toast(res.reason || 'ไม่มีอุปกรณ์เกินกำหนดคืนในขณะนี้', 'info');
+      })
+      .catch(function(e) { btn.disabled = false; btn.textContent = 'ทดสอบส่งอีเมลแจ้งเตือนค้างคืนตอนนี้'; toast(e.message, 'err'); });
   }
 
   function downloadQrSvg() {
