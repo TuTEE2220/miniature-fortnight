@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สแกนยืม-คืนอุปกรณ์ v4.0</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f0fdf4;
+      --surface: #ffffff;
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --primary-deeper: #065f46;
+      --primary-soft: #dcfce7;
+      --primary-border: #bbf7d0;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Prompt", Tahoma, sans-serif;
+      background: linear-gradient(180deg, #ecfdf5 0%, #f8fafc 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+    .ic { width: 18px; height: 18px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+
+    #toastBox {
+      position: fixed; top: 14px; right: 14px; z-index: 1000;
+      display: flex; flex-direction: column; gap: 8px; max-width: 340px;
+    }
+    .toast {
+      padding: 12px 16px; border-radius: 12px; color: #fff; font-size: 13px;
+      font-weight: 600; box-shadow: 0 10px 24px rgba(0,0,0,0.16);
+    }
+    .t-ok { background: #059669; }
+    .t-err { background: #dc2626; }
+    .t-warn { background: #d97706; }
+    .t-info { background: #0d9488; }
+
+    header {
+      background: rgba(255,255,255,0.95); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--primary-border); position: sticky; top: 0; z-index: 30;
+    }
+    .header-in {
+      max-width: 680px; margin: 0 auto; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .header-in.wide { max-width: 1060px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #10b981, #22c55e);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+    }
+    .brand-title { font-size: 15px; font-weight: 800; color: var(--primary-deeper); }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .wrap { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
+    .wrap-admin { max-width: 1060px; margin: 0 auto; padding: 18px 16px 48px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--primary-border);
+      border-radius: var(--radius); padding: 20px;
+      box-shadow: 0 8px 24px rgba(6, 95, 70, 0.06);
+    }
+
+    .qr-hero {
+      display: block; width: 100%; padding: 28px 18px; text-align: center; cursor: pointer;
+      border-radius: 16px; border: 2px dashed var(--primary);
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      transition: 0.15s;
+    }
+    .qr-hero:hover { background: #d1fae5; }
+    .qr-hero-ico {
+      width: 56px; height: 56px; border-radius: 16px; background: var(--primary); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px;
+      box-shadow: 0 8px 18px rgba(16,185,129,0.28);
+    }
+
+    .divider {
+      display: flex; align-items: center; gap: 10px; margin: 18px 0;
+      color: #94a3b8; font-size: 12px; font-weight: 600;
+    }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: #e2e8f0; }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+    .input, .select {
+      width: 100%; padding: 11px 13px; border: 1px solid #cbd5e1; border-radius: 12px;
+      font-size: 14px; background: #fff; color: var(--ink); outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(16,185,129,0.18); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 11px 16px; border: none; border-radius: 12px; font-size: 14px;
+      font-weight: 700; cursor: pointer; transition: 0.15s; text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(16,185,129,0.24); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 9px; }
+    .btn-full { width: 100%; }
+
+    .flex-row { display: flex; gap: 8px; align-items: center; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .item-banner {
+      background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 14px;
+      padding: 12px 14px; margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .b-free { background: #dcfce7; color: #166534; }
+    .b-used { background: #ccfbf1; color: #115e59; }
+    .b-late { background: #fee2e2; color: #991b1b; }
+    .b-fix  { background: #fef3c7; color: #92400e; }
+
+    .photo-box {
+      display: block; width: 100%; padding: 16px; border-radius: 12px;
+      border: 2px dashed #10b981; background: #f0fdf4; text-align: center;
+      cursor: pointer; font-size: 13px; font-weight: 700; color: var(--primary-deeper);
+    }
+    .photo-prev {
+      width: 100%; max-height: 200px; object-fit: cover; border-radius: 12px;
+      border: 1px solid #cbd5e1; margin-top: 8px;
+    }
+
+    .receipt-box {
+      text-align: center; padding: 10px 4px;
+    }
+    .receipt-check {
+      width: 60px; height: 60px; border-radius: 999px; background: #dcfce7; color: #059669;
+      display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px;
+    }
+    .receipt-card {
+      text-align: left; background: #f8fafc; border: 1px solid #e2e8f0;
+      border-radius: 14px; padding: 14px; margin: 14px 0 18px; font-size: 13px;
+      display: grid; gap: 6px;
+    }
+
+    /* Admin Dashboard */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: #fff; border: 1px solid var(--primary-border); border-radius: 14px; padding: 14px; }
+    .kpi-t { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-v { font-size: 24px; font-weight: 800; color: var(--primary-deeper); margin-top: 4px; }
+
+    .tabs { display: flex; gap: 6px; background: #fff; padding: 6px; border-radius: 14px; border: 1px solid var(--primary-border); margin-bottom: 14px; }
+    .tab-btn { flex: 1; padding: 9px 12px; border: none; border-radius: 10px; background: transparent; color: #475569; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 640px; font-size: 13px; }
+    th { text-align: left; padding: 10px 12px; background: #ecfdf5; color: #065f46; font-size: 12px; border-bottom: 1px solid var(--primary-border); }
+    td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); z-index: 200;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      background: #fff; border-radius: 20px; width: 100%; max-width: 400px;
+      overflow: hidden; box-shadow: 0 24px 48px rgba(0,0,0,0.22);
+    }
+    .modal-h { padding: 15px 18px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .modal-b { padding: 18px; }
+    .modal-f { padding: 12px 18px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px; }
+    @keyframes scanLaserMove {
+      0% { top: 14%; opacity: 0.4; }
+      50% { top: 82%; opacity: 1; }
+      100% { top: 14%; opacity: 0.4; }
+    }
+    .live-laser {
+      position: absolute; left: 10%; right: 10%; height: 2.5px;
+      background: #34d399; box-shadow: 0 0 12px 2px rgba(52, 211, 153, 0.95);
+      animation: scanLaserMove 2s ease-in-out infinite;
+    }
+    .a4-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    }
+    @media (max-width: 600px) { .a4-grid { grid-template-columns: repeat(2, 1fr); } }
+    .sticker-card {
+      border: 1.5px dashed #94a3b8; border-radius: 12px; padding: 12px 10px;
+      text-align: center; background: #fff; break-inside: avoid; page-break-inside: avoid;
+    }
+    .sticker-cat {
+      display: inline-block; font-size: 10px; font-weight: 700; color: #065f46;
+      background: #dcfce7; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      body { background: #fff !important; }
+      header, #publicView, #adminView, #toastBox,
+      #adminPinModal, #addItemModal, #editItemModal, #qrModal, #changePinModal {
+        display: none !important;
+      }
+      #qrPrintModal {
+        position: static !important; background: #fff !important;
+        padding: 0 !important; display: block !important;
+      }
+      #qrPrintModal .modal {
+        max-width: 100% !important; width: 100% !important;
+        box-shadow: none !important; border-radius: 0 !important;
+      }
+      #qrPrintModal .modal-h, #qrPrintModal .modal-f, .no-print {
+        display: none !important;
+      }
+      .a4-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="toastBox"></div>
+
+<header>
+  <div id="headerInner" class="header-in">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">ระบบยืม-คืนอุปกรณ์</div>
+        <div class="brand-sub">สแกน QR เพื่อยืมหรือคืนทันที (ไม่ต้องล็อกอิน)</div>
+      </div>
+    </div>
+    <button type="button" id="btnAdminNav" class="btn btn-outline btn-sm" onclick="openAdminGate()">สำหรับเจ้าหน้าที่</button>
+  </div>
+</header>
+
+<!-- ==================== DRIVER PUBLIC VIEW (NO LOGIN, NO TABLES) ==================== -->
+<main id="publicView" class="wrap">
+
+  <!-- STEP 1: SCAN QR / ENTER CODE -->
+  <section id="stepScan" class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <strong style="font-size:15px;">สแกน QR Code บนตัวอุปกรณ์</strong>
+      <button type="button" id="btnLiveCam" class="btn btn-outline btn-sm hidden" onclick="toggleLiveCam()">ปิดกล้อง</button>
+    </div>
+
+    <div id="liveCamWrap" class="hidden" style="position:relative;background:#0f172a;border-radius:16px;height:260px;overflow:hidden;margin-bottom:12px;">
+      <video id="liveCamVideo" style="width:100%;height:100%;object-fit:cover;" autoplay playsinline muted></video>
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;">
+        <div style="position:relative;width:168px;height:168px;border:3px solid #34d399;border-radius:16px;box-shadow:0 0 0 999px rgba(15,23,42,0.42);">
+          <div class="live-laser"></div>
+        </div>
+      </div>
+      <div style="position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:12px;color:#ecfdf5;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,0.8);">
+        ส่องกล้องไปที่ QR Code ระบบจะอ่านให้อัตโนมัติ (ไม่ต้องกดถ่าย)
+      </div>
+    </div>
+
+    <button type="button" id="btnStartScanHero" class="qr-hero" onclick="toggleLiveCam()">
+      <div class="qr-hero-ico">
+        <svg style="width:28px;height:28px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+      </div>
+      <div style="font-size:16px;font-weight:800;color:#065f46;">เปิดกล้องสแกน QR ทันที</div>
+      <div style="font-size:12px;color:#047857;margin-top:3px;">ส่องกล้องไปที่สติกเกอร์ ระบบจะสแกนอัตโนมัติไม่ต้องกดถ่าย</div>
+    </button>
+
+    <div style="margin-top:10px;text-align:center;">
+      <label for="qrPhotoInput" class="btn btn-outline btn-sm" style="cursor:pointer;">
+        <span>หรืออัปโหลดรูปภาพ QR จากเครื่อง</span>
+        <input id="qrPhotoInput" type="file" accept="image/*" class="hidden" onchange="decodeQrFile(this)" />
+      </label>
+    </div>
+
+    <div id="qrStatusTxt" class="hidden" style="font-size:12px;color:#059669;text-align:center;margin-top:10px;font-weight:600;"></div>
+
+    <div class="divider">หรือพิมพ์รหัสอุปกรณ์</div>
+
+    <div class="flex-row">
+      <input id="inCode" class="input" type="text" placeholder="เช่น DL-001, SC-001, KY-001" onkeydown="if(event.key==='Enter') lookupManual()" />
+      <button type="button" id="btnLookup" class="btn btn-dark" onclick="lookupManual()">ตกลง</button>
+    </div>
+  </section>
+
+  <!-- STEP 2: BORROW / RETURN FORM (ONLY FOR THE SCANNED ITEM) -->
+  <section id="stepForm" class="card hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <strong id="formHeading" style="font-size:16px;">กรอกข้อมูลการยืม</strong>
+      <button type="button" class="btn btn-outline btn-sm" onclick="backToScan()">สแกนใหม่</button>
+    </div>
+
+    <div id="itemSummaryBanner" class="item-banner"></div>
+    <div id="formFieldsWrap"></div>
+  </section>
+
+  <!-- STEP 3: RECEIPT (CONFIRMATION ONLY) -->
+  <section id="stepReceipt" class="card hidden">
+    <div class="receipt-box">
+      <div class="receipt-check">
+        <svg style="width:32px;height:32px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h2 id="rcTitle" style="font-size:19px;font-weight:800;color:#065f46;">บันทึกสำเร็จ</h2>
+      <p style="font-size:13px;color:#64748b;margin-top:2px;">ข้อมูลและรูปถ่ายถูกส่งเข้าระบบเรียบร้อยแล้ว</p>
+      <div id="rcDetails" class="receipt-card"></div>
+      <button type="button" class="btn btn-primary btn-full" onclick="backToScan()">เสร็จสิ้น / สแกนรายการถัดไป</button>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== ADMIN VIEW (PASSWORD PROTECTED) ==================== -->
+<main id="adminView" class="wrap-admin hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+    <div>
+      <h2 style="font-size:18px;font-weight:800;color:#065f46;">ศูนย์จัดการสำหรับเจ้าหน้าที่</h2>
+      <p style="font-size:12px;color:#64748b;">ดูรายการอุปกรณ์ ผู้ยืมเกินกำหนด ประวัติทั้งหมด และสร้างสติกเกอร์ QR</p>
+      <div class="flex-row" style="margin-top:8px;flex-wrap:wrap;">
+        <input id="inApiUrlAdmin" class="input" style="max-width:340px;font-size:11px;padding:6px 10px;" placeholder="วางลิงก์ Web App /exec ของ Google Apps Script API" />
+        <button type="button" class="btn btn-outline btn-sm" onclick="saveApiUrlAdmin()">บันทึกลิงก์ API</button>
+      </div>
+    </div>
+    <div class="flex-row">
+      <button type="button" class="btn btn-outline btn-sm" onclick="openModal('changePinModal')">เปลี่ยนรหัส</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="refreshAdmin()">รีเฟรช</button>
+      <button type="button" class="btn btn-dark btn-sm" onclick="exitAdmin()">กลับหน้าสแกน</button>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-t">อุปกรณ์ทั้งหมด</div><div id="ak1" class="kpi-v">0</div></div>
+    <div class="kpi"><div class="kpi-t">ว่างพร้อมยืม</div><div id="ak2" class="kpi-v">0</div></div>
+    <div class="kpi"><div class="kpi-t">กำลังถูกยืม</div><div id="ak3" class="kpi-v" style="color:#0d9488;">0</div></div>
+    <div class="kpi"><div class="kpi-t">เกินกำหนดคืน</div><div id="ak4" class="kpi-v" style="color:#dc2626;">0</div></div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" id="atab-items" class="tab-btn active" onclick="switchAdminTab('items')">สถานะอุปกรณ์ &amp; ติดตามคืน</button>
+    <button type="button" id="atab-logs" class="tab-btn" onclick="switchAdminTab('logs')">ประวัติยืม-คืน</button>
+  </div>
+
+  <div id="apanel-items" class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+      <input id="aSearch" class="input" style="max-width:280px;" placeholder="ค้นหารหัส, ชื่อผู้ยืม, ทะเบียน..." oninput="renderAdmin()" />
+      <div class="flex-row">
+        <button type="button" class="btn btn-outline btn-sm" onclick="openQrPrintSheet()">พิมพ์สติกเกอร์ QR (A4)</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openModal('addItemModal')">+ เพิ่มอุปกรณ์ใหม่</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>รหัส / หมวดหมู่</th>
+            <th>สถานะ</th>
+            <th>ผู้ยืม / ทะเบียนรถ</th>
+            <th>วันยืม / กี่วัน / กำหนดคืน</th>
+            <th>จัดการ / QR</th>
+          </tr>
+        </thead>
+        <tbody id="aItemsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="apanel-logs" class="card hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+      <div class="flex-row" style="flex:1;min-width:240px;flex-wrap:wrap;">
+        <input id="aLogSearch" class="input" style="max-width:230px;" placeholder="ค้นหารหัส, ชื่อผู้ยืม, ทะเบียน..." oninput="renderAdmin()" />
+        <select id="aLogAction" class="select" style="width:auto;" onchange="renderAdmin()">
+          <option value="all">ทุกประเภท (ยืม/คืน)</option>
+          <option value="ยืม">เฉพาะการยืม</option>
+          <option value="คืน">เฉพาะการคืน</option>
+        </select>
+        <span id="aLogCountBadge" class="badge b-free">0 รายการ</span>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" onclick="exportLogsCsv()">Export CSV (ทำข้อมูล Excel)</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>วัน-เวลา</th>
+            <th>รายการ</th>
+            <th>อุปกรณ์</th>
+            <th>ผู้ดำเนินการ / ทะเบียน</th>
+            <th>จำนวนวัน / กำหนดคืน</th>
+            <th>รูปถ่าย</th>
+          </tr>
+        </thead>
+        <tbody id="aLogsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- ==================== MODAL: ADMIN PIN ==================== -->
+<div id="adminPinModal" class="modal-bg hidden" onclick="if(event.target===this) closeModal('adminPinModal')">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-h">
+      <strong>เข้าสู่ระบบเจ้าหน้าที่</strong>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('adminPinModal')">ปิด</button>
+    </div>
+    <div class="modal-b">
+      <div class="field" style="margin-bottom:0;">
+        <label>รหัสผ่านเจ้าหน้าที่</label>
+        <input id="inAdminPin" class="input" type="password" placeholder="กรอกรหัสผ่าน" onkeydown="if(event.key==='Enter') submitAdminPin()" />
+      </div>
+    </div>
+    <div class="modal-f">
+      <button type="button" class="btn btn-outline" onclick="closeModal('adminPinModal')">ยกเลิก</button>
+      <button type="button" id="btnPinGo" class="btn btn-primary" onclick="submitAdminPin()">เข้าดูข้อมูล</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: ADD ITEM ==================== -->
+<div id="addItemModal" class="modal-bg hidden" onclick="if(event.target===this) closeModal('addItemModal')">
+  <div class="modal">
+    <div class="modal-h">
+      <strong>เพิ่มอุปกรณ์ใหม่</strong>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('addItemModal')">ปิด</button>
+    </div>
+    <div class="modal-b">
+      <div class="field">
+        <label>หมวดหมู่ *</label>
+        <select id="nCat" class="select">
+          <option value="Data Logger">Data Logger (เท็ม)</option>
+          <option value="สแกนเนอร์">สแกนเนอร์ / Handheld</option>
+          <option value="แท็บเล็ต">แท็บเล็ต / มือถือ</option>
+          <option value="กุญแจ/บัตรน้ำมัน">กุญแจ / บัตรน้ำมัน</option>
+          <option value="อุปกรณ์อื่นๆ">อุปกรณ์อื่นๆ</option>
+        </select>
+      </div>
+      <div class="field"><label>รหัสอุปกรณ์ *</label><input id="nId" class="input" placeholder="เช่น DL-003" /></div>
+      <div class="field"><label>ชื่อ / รุ่น *</label><input id="nModel" class="input" placeholder="เช่น Elitech RC-5+" /></div>
+      <div class="field" style="margin-bottom:0;">
+        <label>รูปภาพอุปกรณ์ (ถ้ามี)</label>
+        <input id="nDevPhoto" class="input" type="file" accept="image/*" onchange="onAdminDevicePhoto(this, 'add')" />
+        <img id="nDevPhotoPrev" class="photo-prev hidden" alt="ตัวอย่างรูปอุปกรณ์" />
+      </div>
+    </div>
+    <div class="modal-f">
+      <button type="button" class="btn btn-outline" onclick="closeModal('addItemModal')">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" onclick="saveNewItem()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: EDIT ITEM (ADMIN) ==================== -->
+<div id="editItemModal" class="modal-bg hidden" onclick="if(event.target===this) closeModal('editItemModal')">
+  <div class="modal">
+    <div class="modal-h">
+      <strong id="eModalTitle">แก้ไขข้อมูลอุปกรณ์</strong>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('editItemModal')">ปิด</button>
+    </div>
+    <div class="modal-b">
+      <div class="row-2">
+        <div class="field">
+          <label>รหัสอุปกรณ์ *</label>
+          <input id="eId" class="input" placeholder="เช่น DL-001" />
+        </div>
+        <div class="field">
+          <label>หมวดหมู่ *</label>
+          <select id="eCat" class="select">
+            <option value="Data Logger">Data Logger (เท็ม)</option>
+            <option value="สแกนเนอร์">สแกนเนอร์ / Handheld</option>
+            <option value="แท็บเล็ต">แท็บเล็ต / มือถือ</option>
+            <option value="กุญแจ/บัตรน้ำมัน">กุญแจ / บัตรน้ำมัน</option>
+            <option value="อุปกรณ์อื่นๆ">อุปกรณ์อื่นๆ</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>ชื่อ / รุ่นอุปกรณ์ *</label>
+        <input id="eModel" class="input" placeholder="เช่น Elitech RC-5+" />
+      </div>
+      <div class="field">
+        <label>สถานะอุปกรณ์</label>
+        <select id="eStatus" class="select" onchange="toggleEditHolderFields()">
+          <option value="ว่าง">ว่าง</option>
+          <option value="กำลังใช้งาน">กำลังใช้งาน</option>
+          <option value="ส่งซ่อม">ส่งซ่อม</option>
+        </select>
+      </div>
+      <div id="eHolderWrap" class="hidden" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px;">
+        <div class="row-2">
+          <div class="field"><label>ชื่อผู้ยืม</label><input id="eBorrower" class="input" /></div>
+          <div class="field"><label>เลขทะเบียนรถ</label><input id="eVehicle" class="input" /></div>
+        </div>
+        <div class="field" style="margin-bottom:0;"><label>วันที่กำหนดคืน</label><input id="eDueDate" class="input" type="date" /></div>
+      </div>
+      <div class="field">
+        <label>หมายเหตุ</label>
+        <input id="eNote" class="input" placeholder="เช่น พร้อมใช้งาน หรือรายละเอียดเพิ่มเติม" />
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label>รูปภาพอุปกรณ์ (อัปโหลดใหม่เพื่อเปลี่ยนรูป)</label>
+        <input id="eDevPhoto" class="input" type="file" accept="image/*" onchange="onAdminDevicePhoto(this, 'edit')" />
+        <img id="eDevPhotoPrev" class="photo-prev hidden" alt="รูปอุปกรณ์" />
+      </div>
+    </div>
+    <div class="modal-f" style="justify-content:space-between;">
+      <button type="button" id="btnDeleteItem" class="btn btn-outline btn-sm" style="color:#dc2626;border-color:#fecaca;" onclick="deleteCurrentItem()">ลบอุปกรณ์</button>
+      <div class="flex-row">
+        <button type="button" class="btn btn-outline" onclick="closeModal('editItemModal')">ยกเลิก</button>
+        <button type="button" id="btnSaveEditItem" class="btn btn-primary" onclick="saveEditItem()">บันทึกการแก้ไข</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: QR STICKER ==================== -->
+<div id="qrModal" class="modal-bg hidden" onclick="if(event.target===this) closeModal('qrModal')">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-h">
+      <strong>สติกเกอร์ QR อุปกรณ์</strong>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('qrModal')">ปิด</button>
+    </div>
+    <div class="modal-b" style="text-align:center;">
+      <div id="qrSvgWrap" style="display:inline-block;padding:12px;border:2px solid #10b981;border-radius:16px;background:#fff;"></div>
+      <div id="qrTxtId" style="font-size:20px;font-weight:800;margin-top:10px;"></div>
+      <div id="qrTxtModel" style="font-size:12px;color:#64748b;margin-bottom:10px;"></div>
+      <div class="field" style="text-align:left;margin-bottom:12px;">
+        <label style="font-size:11px;color:#475569;">ลิงก์เว็บแอปที่ฝังใน QR (สแกนด้วยกล้องมือถือแล้วเด้งเข้าหน้ากรอกทันที)</label>
+        <input id="inQrBaseUrl" class="input" style="font-size:11px;padding:8px 10px;" placeholder="วางลิงก์ /exec ของเว็บแอป" oninput="updateQrBaseUrl(this.value)" />
+      </div>
+      <button type="button" class="btn btn-primary btn-full" onclick="downloadQrSvg()">ดาวน์โหลดสติกเกอร์ QR (.SVG)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: PRINT ALL QR STICKERS (A4) ==================== -->
+<div id="qrPrintModal" class="modal-bg hidden" onclick="if(event.target===this) closeModal('qrPrintModal')">
+  <div class="modal" style="max-width:780px;max-height:92vh;display:flex;flex-direction:column;">
+    <div class="modal-h">
+      <strong>พิมพ์สติกเกอร์ QR Code รวมทุกอุปกรณ์ (A4)</strong>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('qrPrintModal')">ปิด</button>
+    </div>
+    <div class="modal-b" style="overflow-y:auto;">
+      <div class="field no-print" style="margin-bottom:14px;">
+        <label style="font-size:12px;color:#475569;">ลิงก์เว็บแอปที่ฝังใน QR (เปลี่ยนได้ก่อนสั่งพิมพ์)</label>
+        <input id="inPrintBaseUrl" class="input" style="font-size:12px;padding:8px 10px;" placeholder="วางลิงก์ /exec ของเว็บแอป" oninput="updatePrintBaseUrl(this.value)" />
+      </div>
+      <div id="qrPrintGrid" class="a4-grid"></div>
+    </div>
+    <div class="modal-f">
+      <button type="button" class="btn btn-outline" onclick="closeModal('qrPrintModal')">ปิด</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">สั่งพิมพ์ / บันทึกเป็น PDF (A4)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: CHANGE ADMIN PIN ==================== -->
+<div id="changePinModal" class="modal-bg hidden" onclick="if(event.target===this) closeModal('changePinModal')">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-h">
+      <strong>เปลี่ยนรหัสผ่านเจ้าหน้าที่</strong>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('changePinModal')">ปิด</button>
+    </div>
+    <div class="modal-b">
+      <div class="field"><label>รหัสผ่านเดิม *</label><input id="inOldPin" class="input" type="password" placeholder="กรอกรหัสผ่านเดิม" /></div>
+      <div class="field" style="margin-bottom:0;"><label>รหัสผ่านใหม่ (4 ตัวขึ้นไป) *</label><input id="inNewPin" class="input" type="password" placeholder="ตั้งรหัสผ่านใหม่" /></div>
+    </div>
+    <div class="modal-f">
+      <button type="button" class="btn btn-outline" onclick="closeModal('changePinModal')">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" onclick="submitChangePin()">บันทึกรหัสใหม่</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // วางลิงก์ /exec ของ Google Apps Script API ตรงนี้ (หรือตั้งค่าผ่านหน้าเจ้าหน้าที่ก็ได้)
+  var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby-POXsxB2FrPx_rogtqW__bCbqLTgKNGcxknkh4y5pkvG57wEm4tDwopQCavt97jo/exec';
+
+  function getApiUrl() {
+    var url = (DEFAULT_API_URL || '').trim();
+    if (!url) {
+      try { url = (localStorage.getItem('eq_v4_api_url') || '').trim(); } catch (e) {}
+    }
+    return url;
+  }
+
+  function hasGas() {
+    return getApiUrl().indexOf('http') === 0;
+  }
+
+  function callApi(fn, payload) {
+    var apiUrl = getApiUrl();
+    if (!apiUrl) return Promise.reject(new Error('ยังไม่ได้ตั้งค่าลิงก์ API ของ Google Sheets'));
+    return fetch(apiUrl, {
+      method: 'POST',
+      redirect: 'follow',
+      body: JSON.stringify(Object.assign({ fn: fn }, payload || {}))
+    }).then(function(r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function nowText() {
+    var d = new Date();
+    return pad2(d.getDate()) + '/' + pad2(d.getMonth()+1) + '/' + d.getFullYear() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function nowDTLocal() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function fmtDTLocal(val) {
+    if (!val || val.indexOf('T') === -1) return nowText();
+    var p = val.split('T'), d = p[0].split('-');
+    return d[2] + '/' + d[1] + '/' + d[0] + ' ' + p[1].slice(0,5);
+  }
+  function calcDueIso(borrowDTVal, days) {
+    var base = borrowDTVal ? new Date(borrowDTVal) : new Date();
+    if (isNaN(base.getTime())) base = new Date();
+    base.setDate(base.getDate() + Math.max(1, parseInt(days, 10) || 1));
+    return base.getFullYear() + '-' + pad2(base.getMonth()+1) + '-' + pad2(base.getDate());
+  }
+  function todayIso() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate());
+  }
+  function driveImgSrc(url) {
+    var u = String(url || '').trim();
+    if (!u) return '';
+    var m = u.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (m && m[1]) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800';
+    var m2 = u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (m2 && m2[1] && u.indexOf('drive.google.com') !== -1) return 'https://drive.google.com/thumbnail?id=' + m2[1] + '&sz=w800';
+    return u;
+  }
+  function esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function toast(msg, type) {
+    var box = document.getElementById('toastBox');
+    var el = document.createElement('div');
+    el.className = 'toast ' + (type === 'err' ? 't-err' : type === 'warn' ? 't-warn' : type === 'info' ? 't-info' : 't-ok');
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(function() { el.remove(); }, 3400);
+  }
+
+  /* ==================== LOCAL SANDBOX DB (FOR PREVIEW ONLY) ==================== */
+  var LOCAL_KEY = 'eq_v4_local_db';
+  var LOCAL_DB = {
+    items: [
+      { id: 'DL-001', category: 'Data Logger', model: 'Elitech RC-5+', status: 'ว่าง', borrowerName: '', vehicleNo: '', borrowedAt: '', borrowDays: '', dueDate: '', photoUrl: '', note: 'พร้อมใช้งาน', updatedAt: nowText() },
+      { id: 'DL-002', category: 'Data Logger', model: 'Testo 174T', status: 'กำลังใช้งาน', borrowerName: 'สมชาย ใจดี', vehicleNo: '70-4821 กทม.', borrowedAt: nowText(), borrowDays: '2', dueDate: calcDueIso('', -1), photoUrl: '', note: 'ยืม 2 วัน', updatedAt: nowText() },
+      { id: 'SC-001', category: 'สแกนเนอร์', model: 'Zebra Handheld TC21', status: 'ว่าง', borrowerName: '', vehicleNo: '', borrowedAt: '', borrowDays: '', dueDate: '', photoUrl: '', note: 'พร้อมใช้งาน', updatedAt: nowText() },
+      { id: 'TB-001', category: 'แท็บเล็ต', model: 'Samsung Galaxy Tab A9', status: 'ว่าง', borrowerName: '', vehicleNo: '', borrowedAt: '', borrowDays: '', dueDate: '', photoUrl: '', note: 'พร้อมใช้งาน', updatedAt: nowText() },
+      { id: 'KY-001', category: 'กุญแจ/บัตรน้ำมัน', model: 'บัตรน้ำมัน Fleet Card #01', status: 'ว่าง', borrowerName: '', vehicleNo: '', borrowedAt: '', borrowDays: '', dueDate: '', photoUrl: '', note: 'พร้อมใช้งาน', updatedAt: nowText() }
+    ],
+    logs: [
+      { id: 'TX-1001', timestamp: nowText(), action: 'ยืม', itemId: 'DL-002', category: 'Data Logger', personName: 'สมชาย ใจดี', vehicleNo: '70-4821 กทม.', borrowDays: '2', dueDate: calcDueIso('', -1), photoUrl: '', note: 'ยืม 2 วัน (ส่งสินค้าห้องเย็น)' }
+    ]
+  };
+  try {
+    if (!hasGas()) {
+      var saved = localStorage.getItem(LOCAL_KEY);
+      if (saved) { var p = JSON.parse(saved); if (p && p.items) LOCAL_DB = p; }
+    }
+  } catch (e) {}
+  function saveLocal() {
+    if (!hasGas()) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(LOCAL_DB)); } catch (e) {} }
+  }
+
+  var STATE = {
+    currentItem: null,
+    photoDataUrl: null,
+    adminPin: '',
+    adminItems: [],
+    adminLogs: [],
+    qrTarget: null,
+    editOrigId: '',
+    adminDevicePhotoDataUrl: null,
+    webAppUrl: ''
+  };
+
+  /* ==================== QR DECODER (LIVE + PHOTO MULTI-PASS) ==================== */
+  var CAM = { stream: null, timer: null };
+
+  function extractCode(raw) {
+    var t = String(raw || '').trim();
+    var m = t.match(/[?&]code=([^&#]+)/i);
+    return (m && m[1] ? decodeURIComponent(m[1]) : t).trim().toUpperCase();
+  }
+
+  function ensureJsQr(cb) {
+    if (typeof window.jsQR === 'function') { cb(true); return; }
+    var s = document.createElement('script');
+    s.src = 'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js';
+    s.onload = function() { cb(typeof window.jsQR === 'function'); };
+    s.onerror = function() { cb(false); };
+    document.head.appendChild(s);
+  }
+
+  function stopLiveCam() {
+    if (CAM.timer) { clearInterval(CAM.timer); CAM.timer = null; }
+    if (CAM.stream) { CAM.stream.getTracks().forEach(function(t){ t.stop(); }); CAM.stream = null; }
+    var v = document.getElementById('liveCamVideo');
+    if (v) v.srcObject = null;
+    document.getElementById('liveCamWrap').classList.add('hidden');
+    document.getElementById('btnLiveCam').classList.add('hidden');
+    document.getElementById('btnStartScanHero').classList.remove('hidden');
+  }
+
+  function startCameraStream(constraints) {
+    return navigator.mediaDevices.getUserMedia(constraints).catch(function() {
+      return navigator.mediaDevices.getUserMedia({ video: true });
+    });
+  }
+
+  function toggleLiveCam() {
+    if (CAM.stream) { stopLiveCam(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('เบราว์เซอร์นี้ไม่รองรับการเปิดกล้องสด กรุณาอัปโหลดรูป QR หรือพิมพ์รหัสอุปกรณ์ด้านล่าง', 'warn');
+      return;
+    }
+    var st = document.getElementById('qrStatusTxt');
+    st.textContent = 'กำลังเปิดกล้อง...';
+    st.classList.remove('hidden');
+
+    startCameraStream({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } })
+      .then(function(stream) {
+        CAM.stream = stream;
+        var v = document.getElementById('liveCamVideo');
+        v.setAttribute('playsinline', 'true');
+        v.srcObject = stream;
+        v.play().catch(function(){});
+        document.getElementById('liveCamWrap').classList.remove('hidden');
+        document.getElementById('btnLiveCam').classList.remove('hidden');
+        document.getElementById('btnStartScanHero').classList.add('hidden');
+        st.textContent = 'กล้องพร้อมแล้ว ส่องไปที่ QR Code ได้เลย (สแกนอัตโนมัติ)';
+
+        var c = document.createElement('canvas'), ctx = c.getContext('2d');
+        var detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code','code_128','code_39','ean_13'] }) : null;
+        ensureJsQr(function() {
+          CAM.timer = setInterval(function() {
+            if (!CAM.stream || v.readyState < 2) return;
+            var w = v.videoWidth || 640, h = v.videoHeight || 480;
+            var sc = Math.min(1, 720 / Math.max(w, h));
+            c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+            ctx.drawImage(v, 0, 0, c.width, c.height);
+
+            if (typeof window.jsQR === 'function') {
+              var res = window.jsQR(ctx.getImageData(0,0,c.width,c.height).data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
+              if (res && res.data) { stopLiveCam(); onQrDecoded(res.data); return; }
+            }
+            if (detector) {
+              detector.detect(c).then(function(codes){
+                if (codes && codes.length && codes[0].rawValue) { stopLiveCam(); onQrDecoded(codes[0].rawValue); }
+              }).catch(function(){});
+            }
+          }, 220);
+        });
+      })
+      .catch(function(err) {
+        stopLiveCam();
+        st.textContent = 'ไม่สามารถเปิดกล้องได้ (กรุณาอนุญาตสิทธิ์กล้อง หรือใช้ปุ่มอัปโหลดรูป/พิมพ์รหัสแทน)';
+        toast('เปิดกล้องไม่ได้ กรุณากดอนุญาตสิทธิ์กล้องบนเบราว์เซอร์', 'warn');
+      });
+  }
+
+  function cropCanvas(img, maxSide, rx, ry, rw, rh, adaptive) {
+    var iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1;
+    var sx = Math.round(iw * rx), sy = Math.round(ih * ry);
+    var sw = Math.max(1, Math.round(iw * rw)), sh = Math.max(1, Math.round(ih * rh));
+    var sc = Math.min(2, maxSide / Math.max(sw, sh));
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(sw * sc)); c.height = Math.max(1, Math.round(sh * sc));
+    var ctx = c.getContext('2d');
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    if (adaptive) {
+      var d = ctx.getImageData(0, 0, c.width, c.height), arr = d.data, sum = 0;
+      for (var i = 0; i < arr.length; i += 4) sum += 0.299*arr[i] + 0.587*arr[i+1] + 0.114*arr[i+2];
+      var mean = (sum / (arr.length / 4)) * 0.92;
+      for (var j = 0; j < arr.length; j += 4) {
+        var g = 0.299*arr[j] + 0.587*arr[j+1] + 0.114*arr[j+2];
+        var v = g > mean ? 255 : 0;
+        arr[j] = arr[j+1] = arr[j+2] = v;
+      }
+      ctx.putImageData(d, 0, 0);
+    }
+    return c;
+  }
+
+  function decodeQrFile(input) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var st = document.getElementById('qrStatusTxt');
+    st.textContent = 'กำลังอ่าน QR Code...';
+    st.classList.remove('hidden');
+
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var img = new Image();
+      img.onload = function() {
+        var cFull = cropCanvas(img, 1400, 0, 0, 1, 1, false);
+        var runPasses = function() {
+          ensureJsQr(function(ok) {
+            var regions = [
+              cFull,
+              cropCanvas(img, 900, 0.2, 0.2, 0.6, 0.6, false),
+              cropCanvas(img, 800, 0.28, 0.28, 0.44, 0.44, false),
+              cropCanvas(img, 900, 0, 0, 1, 1, true),
+              cropCanvas(img, 800, 0.2, 0.2, 0.6, 0.6, true),
+              cropCanvas(img, 640, 0, 0, 1, 1, false)
+            ];
+            var found = null;
+            for (var i = 0; i < regions.length; i++) {
+              if (typeof window.jsQR === 'function') {
+                var ctx = regions[i].getContext('2d');
+                var r = window.jsQR(ctx.getImageData(0,0,regions[i].width,regions[i].height).data, regions[i].width, regions[i].height, { inversionAttempts: 'attemptBoth' });
+                if (r && r.data) { found = r.data; break; }
+              }
+              if (!found && window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+                try {
+                  var lum = new window.ZXing.HTMLCanvasElementLuminanceSource(regions[i]);
+                  var bin = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(lum));
+                  var zx = new window.ZXing.BrowserMultiFormatReader().decodeBitmap(bin);
+                  if (zx && zx.getText) { found = zx.getText(); break; }
+                } catch (e) {}
+              }
+            }
+            if (found) { onQrDecoded(found); }
+            else {
+              st.textContent = ok ? 'ไม่พบ QR ในรูป กรุณาถ่ายใกล้ๆ ให้ชัด หรือพิมพ์รหัสอุปกรณ์ด้านล่าง' : 'โหลดตัวอ่าน QR ไม่สำเร็จ กรุณาพิมพ์รหัสอุปกรณ์ด้านล่าง';
+              toast('ไม่พบ QR ในรูป ลองพิมพ์รหัสอุปกรณ์แทน', 'warn');
+            }
+          });
+        };
+
+        if ('BarcodeDetector' in window) {
+          new window.BarcodeDetector({ formats: ['qr_code','code_128','code_39','ean_13','data_matrix'] }).detect(cFull)
+            .then(function(codes) {
+              if (codes && codes.length && codes[0].rawValue) onQrDecoded(codes[0].rawValue);
+              else runPasses();
+            })
+            .catch(runPasses);
+        } else {
+          runPasses();
+        }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    input.value = '';
+  }
+
+  function onQrDecoded(raw) {
+    var code = extractCode(raw);
+    document.getElementById('qrStatusTxt').textContent = 'สแกนพบรหัส: ' + code;
+    lookupItem(code);
+  }
+
+  function lookupManual() {
+    var code = extractCode(document.getElementById('inCode').value);
+    if (!code) { toast('กรุณากรอกรหัสอุปกรณ์', 'warn'); return; }
+    lookupItem(code);
+  }
+
+  function lookupItem(code) {
+    stopLiveCam();
+    var btn = document.getElementById('btnLookup');
+    if (hasGas()) {
+      btn.disabled = true; btn.textContent = 'กำลังค้นหา...';
+      callApi('lookup', { itemId: code })
+        .then(function(res) {
+          btn.disabled = false; btn.textContent = 'ตกลง';
+          if (!res || !res.ok) { toast((res && res.error) || 'ไม่พบรหัสอุปกรณ์', 'err'); return; }
+          openPublicForm(res.item);
+        })
+        .catch(function(e) {
+          btn.disabled = false; btn.textContent = 'ตกลง';
+          toast(e.message, 'err');
+        });
+    } else {
+      var found = LOCAL_DB.items.find(function(i){ return i.id.toUpperCase() === code; });
+      if (!found) { toast('ไม่พบรหัสอุปกรณ์ "' + code + '" (ลอง DL-001, DL-002, SC-001)', 'err'); return; }
+      openPublicForm(found);
+    }
+  }
+
+  /* ==================== DRIVER BORROW / RETURN FORM ==================== */
+  function openPublicForm(item) {
+    STATE.currentItem = item;
+    STATE.photoDataUrl = null;
+    document.getElementById('stepScan').classList.add('hidden');
+    document.getElementById('stepReceipt').classList.add('hidden');
+    document.getElementById('stepForm').classList.remove('hidden');
+
+    var badgeCls = item.status === 'ว่าง' ? 'b-free' : item.status === 'กำลังใช้งาน' ? 'b-used' : 'b-fix';
+    var thumbHtml = item.devicePhotoUrl
+      ? '<img src="' + esc(driveImgSrc(item.devicePhotoUrl)) + '" alt="รูปอุปกรณ์" style="width:48px;height:48px;object-fit:cover;border-radius:10px;border:1px solid #a7f3d0;flex-shrink:0;" />'
+      : '';
+    document.getElementById('itemSummaryBanner').innerHTML =
+      '<div style="display:flex;align-items:center;gap:10px;">' + thumbHtml +
+      '<div><div style="font-size:16px;font-weight:800;color:#065f46;">' + esc(item.id) + ' • ' + esc(item.category) + '</div>' +
+      '<div style="font-size:12px;color:#475569;">' + esc(item.model) + '</div></div></div>' +
+      '<span class="badge ' + badgeCls + '">' + esc(item.status) + '</span>';
+
+    var wrap = document.getElementById('formFieldsWrap');
+    var heading = document.getElementById('formHeading');
+
+    if (item.status === 'ว่าง') {
+      heading.textContent = 'กรอกข้อมูลการยืมอุปกรณ์';
+      wrap.innerHTML =
+        '<div class="field"><label>1. ชื่อผู้ยืม *</label><input id="fName" class="input" type="text" placeholder="ระบุชื่อ-นามสกุล พขร." /></div>' +
+        '<div class="field"><label>2. เลขทะเบียนรถ *</label><input id="fVeh" class="input" type="text" placeholder="เช่น 70-4821 กทม." /></div>' +
+        '<div class="row-2">' +
+          '<div class="field"><label>3. วัน-เวลาที่ยืม *</label><input id="fBT" class="input" type="datetime-local" value="' + nowDTLocal() + '" onchange="updateDuePreview()" /></div>' +
+          '<div class="field"><label>ยืมกี่วัน *</label><input id="fDays" class="input" type="number" min="1" max="30" value="1" oninput="updateDuePreview()" /></div>' +
+        '</div>' +
+        '<div id="duePreviewBox" style="font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #bbf7d0;border-radius:10px;padding:8px 12px;margin-bottom:14px;">กำหนดคืน: <strong>' + calcDueIso('', 1) + '</strong> (หากเกินกำหนด เจ้าหน้าที่จะติดต่อกลับ)</div>' +
+        '<div class="field">' +
+          '<label>4. ถ่ายรูปตัวอุปกรณ์ *</label>' +
+          '<label for="fPhoto" class="photo-box">📷 แตะเพื่อถ่ายรูปตัวอุปกรณ์<input id="fPhoto" type="file" accept="image/*" capture="environment" class="hidden" onchange="onFormPhoto(this)" /></label>' +
+          (!hasGas() ? '<button type="button" class="btn btn-outline btn-sm btn-full" style="margin-top:6px;" onclick="useSimPhoto()">ใช้รูปถ่ายจำลอง (โหมดพรีวิว)</button>' : '') +
+          '<img id="fPhotoPrev" class="photo-prev hidden" alt="รูปตัวอุปกรณ์" />' +
+        '</div>' +
+        '<button type="button" id="btnSubmitForm" class="btn btn-primary btn-full" onclick="submitBorrow()">ยืนยันการยืมอุปกรณ์</button>';
+    } else if (item.status === 'กำลังใช้งาน') {
+      heading.textContent = 'บันทึกการคืนอุปกรณ์';
+      wrap.innerHTML =
+        '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;font-size:12px;margin-bottom:14px;">' +
+          '<div>ผู้ยืม: <strong>' + esc(item.borrowerName) + '</strong> • ทะเบียน: <strong>' + esc(item.vehicleNo) + '</strong></div>' +
+          '<div>วันยืม: ' + esc(item.borrowedAt) + ' (' + esc(item.borrowDays || '1') + ' วัน) • กำหนดคืน: <strong>' + esc(item.dueDate) + '</strong></div>' +
+        '</div>' +
+        '<div class="field"><label>1. ชื่อผู้คืน *</label><input id="fRetName" class="input" type="text" value="' + esc(item.borrowerName) + '" placeholder="ระบุชื่อผู้คืน" /></div>' +
+        '<div class="field"><label>2. สภาพอุปกรณ์ตอนคืน</label><select id="fCond" class="select"><option value="ปกติ">ปกติ พร้อมใช้งานต่อ</option><option value="แบตใกล้หมด">แบตใกล้หมด</option><option value="ชำรุดส่งซ่อม">ชำรุด / ส่งซ่อม</option></select></div>' +
+        '<div class="field">' +
+          '<label>3. ถ่ายรูปตัวอุปกรณ์ตอนคืน *</label>' +
+          '<label for="fPhoto" class="photo-box">📷 แตะเพื่อถ่ายรูปตัวอุปกรณ์ตอนคืน<input id="fPhoto" type="file" accept="image/*" capture="environment" class="hidden" onchange="onFormPhoto(this)" /></label>' +
+          (!hasGas() ? '<button type="button" class="btn btn-outline btn-sm btn-full" style="margin-top:6px;" onclick="useSimPhoto()">ใช้รูปถ่ายจำลอง (โหมดพรีวิว)</button>' : '') +
+          '<img id="fPhotoPrev" class="photo-prev hidden" alt="รูปตัวอุปกรณ์ตอนคืน" />' +
+        '</div>' +
+        '<button type="button" id="btnSubmitForm" class="btn btn-primary btn-full" onclick="submitReturn()">ยืนยันการคืนอุปกรณ์</button>';
+    } else {
+      heading.textContent = 'อุปกรณ์อยู่ระหว่างส่งซ่อม';
+      wrap.innerHTML = '<div style="padding:14px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;color:#92400e;font-size:13px;">อุปกรณ์นี้อยู่ระหว่างส่งซ่อม ไม่สามารถยืมได้ กรุณาติดต่อเจ้าหน้าที่</div>';
+    }
+  }
+
+  function updateDuePreview() {
+    var bt = document.getElementById('fBT').value;
+    var days = document.getElementById('fDays').value;
+    var box = document.getElementById('duePreviewBox');
+    if (box) box.innerHTML = 'กำหนดคืน: <strong>' + calcDueIso(bt, days) + '</strong> (หากเกินกำหนด เจ้าหน้าที่จะติดต่อกลับ)';
+  }
+
+  function onFormPhoto(input) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var img = new Image();
+      img.onload = function() {
+        var sc = Math.min(1, 800 / (img.width || 800));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * sc));
+        c.height = Math.max(1, Math.round(img.height * sc));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        STATE.photoDataUrl = c.toDataURL('image/jpeg', 0.72);
+        var p = document.getElementById('fPhotoPrev');
+        p.src = STATE.photoDataUrl; p.classList.remove('hidden');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function useSimPhoto() {
+    var id = STATE.currentItem ? STATE.currentItem.id : 'EQ';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240"><rect width="400" height="240" fill="#ecfdf5"/><rect x="110" y="30" width="180" height="140" rx="16" fill="#0f172a"/><text x="200" y="108" text-anchor="middle" font-family="monospace" font-size="22" font-weight="700" fill="#34d399">' + esc(id) + '</text><text x="200" y="205" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#065f46">' + esc(nowText()) + '</text></svg>';
+    STATE.photoDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    var p = document.getElementById('fPhotoPrev');
+    p.src = STATE.photoDataUrl; p.classList.remove('hidden');
+    toast('แนบรูปจำลองเรียบร้อย', 'info');
+  }
+
+  function submitBorrow() {
+    var name = document.getElementById('fName').value.trim();
+    var veh  = document.getElementById('fVeh').value.trim();
+    var btRaw = document.getElementById('fBT').value;
+    var days = Math.max(1, parseInt(document.getElementById('fDays').value, 10) || 1);
+    var due  = calcDueIso(btRaw, days);
+    var btTxt = fmtDTLocal(btRaw);
+
+    if (!name || !veh) { toast('กรุณากรอกชื่อผู้ยืมและเลขทะเบียนรถ', 'err'); return; }
+    if (!STATE.photoDataUrl) { toast('กรุณาถ่ายรูปตัวอุปกรณ์ก่อนยืนยัน', 'err'); return; }
+
+    var btn = document.getElementById('btnSubmitForm');
+    if (hasGas()) {
+      btn.disabled = true; btn.textContent = 'กำลังอัปโหลดรูปและบันทึก...';
+      callApi('borrow', { itemId: STATE.currentItem.id, borrowerName: name, vehicleNo: veh, borrowTime: btTxt, borrowDays: days, dueDate: due, photoDataUrl: STATE.photoDataUrl })
+        .then(function(res) {
+          btn.disabled = false; btn.textContent = 'ยืนยันการยืมอุปกรณ์';
+          if (!res || !res.ok) { toast((res && res.error) || 'ไม่สำเร็จ', 'err'); return; }
+          showReceipt(res.receipt);
+        })
+        .catch(function(e) { btn.disabled = false; btn.textContent = 'ยืนยันการยืมอุปกรณ์'; toast(e.message, 'err'); });
+    } else {
+      var target = LOCAL_DB.items.find(function(x){ return x.id === STATE.currentItem.id; });
+      target.status = 'กำลังใช้งาน'; target.borrowerName = name; target.vehicleNo = veh;
+      target.borrowedAt = btTxt; target.borrowDays = String(days); target.dueDate = due;
+      target.photoUrl = STATE.photoDataUrl; target.note = 'ยืม ' + days + ' วัน'; target.updatedAt = nowText();
+      LOCAL_DB.logs.unshift({ id: 'TX-' + String(Date.now()).slice(-5), timestamp: btTxt, action: 'ยืม', itemId: target.id, category: target.category, personName: name, vehicleNo: veh, borrowDays: days, dueDate: due, photoUrl: STATE.photoDataUrl, note: 'ยืม ' + days + ' วัน' });
+      saveLocal();
+      showReceipt({ action: 'ยืม', itemId: target.id, category: target.category, model: target.model, personName: name, vehicleNo: veh, borrowTime: btTxt, borrowDays: days, dueDate: due });
+    }
+  }
+
+  function submitReturn() {
+    var retName = document.getElementById('fRetName').value.trim();
+    var cond = document.getElementById('fCond').value;
+    if (!retName) { toast('กรุณากรอกชื่อผู้คืน', 'err'); return; }
+    if (!STATE.photoDataUrl) { toast('กรุณาถ่ายรูปตัวอุปกรณ์ตอนคืน', 'err'); return; }
+
+    var btn = document.getElementById('btnSubmitForm');
+    if (hasGas()) {
+      btn.disabled = true; btn.textContent = 'กำลังอัปโหลดรูปและบันทึก...';
+      callApi('return', { itemId: STATE.currentItem.id, returnerName: retName, condition: cond, photoDataUrl: STATE.photoDataUrl })
+        .then(function(res) {
+          btn.disabled = false; btn.textContent = 'ยืนยันการคืนอุปกรณ์';
+          if (!res || !res.ok) { toast((res && res.error) || 'ไม่สำเร็จ', 'err'); return; }
+          showReceipt(res.receipt);
+        })
+        .catch(function(e) { btn.disabled = false; btn.textContent = 'ยืนยันการคืนอุปกรณ์'; toast(e.message, 'err'); });
+    } else {
+      var target = LOCAL_DB.items.find(function(x){ return x.id === STATE.currentItem.id; });
+      var prevVeh = target.vehicleNo, prevDays = target.borrowDays, prevDue = target.dueDate;
+      target.status = cond === 'ชำรุดส่งซ่อม' ? 'ส่งซ่อม' : 'ว่าง';
+      target.borrowerName = ''; target.vehicleNo = ''; target.borrowedAt = ''; target.borrowDays = ''; target.dueDate = '';
+      target.photoUrl = STATE.photoDataUrl; target.note = cond; target.updatedAt = nowText();
+      LOCAL_DB.logs.unshift({ id: 'TX-' + String(Date.now()).slice(-5), timestamp: nowText(), action: 'คืน', itemId: target.id, category: target.category, personName: retName, vehicleNo: prevVeh, borrowDays: prevDays, dueDate: prevDue, photoUrl: STATE.photoDataUrl, note: cond });
+      saveLocal();
+      showReceipt({ action: 'คืน', itemId: target.id, category: target.category, model: target.model, personName: retName, vehicleNo: prevVeh, returnTime: nowText(), condition: cond });
+    }
+  }
+
+  function showReceipt(rc) {
+    document.getElementById('stepForm').classList.add('hidden');
+    document.getElementById('stepReceipt').classList.remove('hidden');
+    document.getElementById('rcTitle').textContent = rc.action === 'ยืม' ? 'บันทึกการยืมสำเร็จ' : 'บันทึกการคืนสำเร็จ';
+    document.getElementById('rcDetails').innerHTML = rc.action === 'ยืม'
+      ? '<div><strong>อุปกรณ์:</strong> ' + esc(rc.itemId) + ' (' + esc(rc.model) + ')</div>' +
+        '<div><strong>ผู้ยืม:</strong> ' + esc(rc.personName) + '</div>' +
+        '<div><strong>ทะเบียนรถ:</strong> ' + esc(rc.vehicleNo) + '</div>' +
+        '<div><strong>วัน-เวลายืม:</strong> ' + esc(rc.borrowTime) + ' (' + esc(rc.borrowDays) + ' วัน)</div>' +
+        '<div><strong>กำหนดคืน:</strong> <span style="color:#059669;font-weight:700;">' + esc(rc.dueDate) + '</span></div>'
+      : '<div><strong>อุปกรณ์:</strong> ' + esc(rc.itemId) + ' (' + esc(rc.model) + ')</div>' +
+        '<div><strong>ผู้คืน:</strong> ' + esc(rc.personName) + '</div>' +
+        '<div><strong>เวลาคืน:</strong> ' + esc(rc.returnTime) + '</div>' +
+        '<div><strong>สภาพ:</strong> ' + esc(rc.condition) + '</div>';
+  }
+
+  function backToScan() {
+    document.getElementById('inCode').value = '';
+    document.getElementById('qrStatusTxt').classList.add('hidden');
+    document.getElementById('stepForm').classList.add('hidden');
+    document.getElementById('stepReceipt').classList.add('hidden');
+    document.getElementById('stepScan').classList.remove('hidden');
+  }
+
+  /* ==================== ADMIN VIEW ==================== */
+  function openModal(id) {
+    if (id === 'addItemModal') {
+      STATE.adminDevicePhotoDataUrl = null;
+      var ni = document.getElementById('nDevPhoto'); if (ni) ni.value = '';
+      var np = document.getElementById('nDevPhotoPrev'); if (np) { np.src = ''; np.classList.add('hidden'); }
+    }
+    document.getElementById(id).classList.remove('hidden');
+  }
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+  function openAdminGate() {
+    document.getElementById('inAdminPin').value = '';
+    openModal('adminPinModal');
+  }
+
+  function submitAdminPin() {
+    var pin = document.getElementById('inAdminPin').value.trim();
+    if (!pin) return;
+    if (hasGas()) {
+      var btn = document.getElementById('btnPinGo');
+      btn.disabled = true; btn.textContent = 'กำลังตรวจสอบ...';
+      callApi('adminLoad', { pin: pin })
+        .then(function(res) {
+          btn.disabled = false; btn.textContent = 'เข้าดูข้อมูล';
+          if (!res || !res.ok) { toast((res && res.error) || 'รหัสไม่ถูกต้อง', 'err'); return; }
+          STATE.adminPin = pin;
+          STATE.adminItems = res.items || [];
+          STATE.adminLogs = res.logs || [];
+          enterAdminView();
+        })
+        .catch(function(e) { btn.disabled = false; btn.textContent = 'เข้าดูข้อมูล'; toast(e.message, 'err'); });
+    } else {
+      if (btoa(pin) !== 'YWRtaW4xMjM=') { toast('รหัสผ่านเจ้าหน้าที่ไม่ถูกต้อง', 'err'); return; }
+      STATE.adminPin = pin;
+      var t = todayIso();
+      STATE.adminItems = LOCAL_DB.items.map(function(d){ return Object.assign({}, d, { isOverdue: d.status === 'กำลังใช้งาน' && d.dueDate && d.dueDate < t }); });
+      STATE.adminLogs = LOCAL_DB.logs.slice();
+      enterAdminView();
+    }
+  }
+
+  function enterAdminView() {
+    closeModal('adminPinModal');
+    stopLiveCam();
+    document.getElementById('publicView').classList.add('hidden');
+    document.getElementById('adminView').classList.remove('hidden');
+    document.getElementById('headerInner').classList.add('wide');
+    document.getElementById('btnAdminNav').classList.add('hidden');
+    renderAdmin();
+  }
+
+  function exitAdmin() {
+    document.getElementById('adminView').classList.add('hidden');
+    document.getElementById('publicView').classList.remove('hidden');
+    document.getElementById('headerInner').classList.remove('wide');
+    document.getElementById('btnAdminNav').classList.remove('hidden');
+    backToScan();
+  }
+
+  function refreshAdmin() {
+    if (hasGas()) {
+      callApi('adminLoad', { pin: STATE.adminPin })
+        .then(function(res){
+          if (res && res.ok) { STATE.adminItems = res.items || []; STATE.adminLogs = res.logs || []; renderAdmin(); toast('อัปเดตแล้ว', 'ok'); }
+        });
+    } else {
+      var t = todayIso();
+      STATE.adminItems = LOCAL_DB.items.map(function(d){ return Object.assign({}, d, { isOverdue: d.status === 'กำลังใช้งาน' && d.dueDate && d.dueDate < t }); });
+      STATE.adminLogs = LOCAL_DB.logs.slice();
+      renderAdmin(); toast('อัปเดตแล้ว', 'ok');
+    }
+  }
+
+  function switchAdminTab(tab) {
+    document.getElementById('apanel-items').classList.toggle('hidden', tab !== 'items');
+    document.getElementById('apanel-logs').classList.toggle('hidden', tab !== 'logs');
+    document.getElementById('atab-items').classList.toggle('active', tab === 'items');
+    document.getElementById('atab-logs').classList.toggle('active', tab === 'logs');
+  }
+
+  function renderAdmin() {
+    var items = STATE.adminItems;
+    document.getElementById('ak1').textContent = items.length;
+    document.getElementById('ak2').textContent = items.filter(function(i){ return i.status === 'ว่าง'; }).length;
+    document.getElementById('ak3').textContent = items.filter(function(i){ return i.status === 'กำลังใช้งาน'; }).length;
+    document.getElementById('ak4').textContent = items.filter(function(i){ return i.isOverdue; }).length;
+
+    var q = (document.getElementById('aSearch').value || '').trim().toLowerCase();
+    var filtered = items.filter(function(i){
+      if (!q) return true;
+      return (i.id + ' ' + i.category + ' ' + i.model + ' ' + i.borrowerName + ' ' + i.vehicleNo).toLowerCase().indexOf(q) !== -1;
+    });
+
+    document.getElementById('aItemsBody').innerHTML = filtered.map(function(i){
+      var bc = i.isOverdue ? 'b-late' : i.status === 'ว่าง' ? 'b-free' : i.status === 'กำลังใช้งาน' ? 'b-used' : 'b-fix';
+      var stTxt = i.isOverdue ? 'เกินกำหนดคืน!' : i.status;
+      var fixBtn = i.status === 'ส่งซ่อม'
+        ? '<button type="button" class="btn btn-primary btn-sm" onclick="markFixed(\'' + esc(i.id) + '\')">ซ่อมเสร็จ</button>'
+        : '';
+      return '<tr>' +
+        '<td><div style="display:flex;align-items:center;gap:8px;">' +
+          (i.devicePhotoUrl ? '<img src="' + esc(driveImgSrc(i.devicePhotoUrl)) + '" alt="รูป" style="width:38px;height:38px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;flex-shrink:0;" />' : '') +
+          '<div><strong>' + esc(i.id) + '</strong> (' + esc(i.category) + ')<br/><span style="font-size:11px;color:#64748b;">' + esc(i.model) + '</span></div>' +
+        '</div></td>' +
+        '<td><span class="badge ' + bc + '">' + esc(stTxt) + '</span></td>' +
+        '<td>' + (i.borrowerName ? '<strong>' + esc(i.borrowerName) + '</strong><br/><span style="font-size:11px;color:#64748b;">' + esc(i.vehicleNo) + '</span>' : '-') + '</td>' +
+        '<td style="font-size:12px;">' + (i.status === 'กำลังใช้งาน' ? 'ยืม: ' + esc(i.borrowedAt) + ' (' + esc(i.borrowDays) + ' วัน)<br/><span style="color:' + (i.isOverdue ? '#dc2626;font-weight:700' : '#059669') + ';">กำหนดคืน: ' + esc(i.dueDate) + '</span>' : esc(i.updatedAt)) + '</td>' +
+        '<td><div class="flex-row"><button type="button" class="btn btn-outline btn-sm" onclick="openEditItemModal(\'' + esc(i.id) + '\')">แก้ไข</button><button type="button" class="btn btn-outline btn-sm" onclick="openQrModal(\'' + esc(i.id) + '\')">QR</button>' + fixBtn + '</div></td>' +
+      '</tr>';
+    }).join('');
+
+    var lq = (document.getElementById('aLogSearch').value || '').trim().toLowerCase();
+    var lact = document.getElementById('aLogAction').value || 'all';
+    var fLogs = STATE.adminLogs.filter(function(l) {
+      if (lact !== 'all' && l.action !== lact) return false;
+      if (!lq) return true;
+      return (l.itemId + ' ' + l.category + ' ' + l.personName + ' ' + l.vehicleNo + ' ' + l.note).toLowerCase().indexOf(lq) !== -1;
+    });
+    document.getElementById('aLogCountBadge').textContent = fLogs.length + ' รายการ';
+
+    document.getElementById('aLogsBody').innerHTML = fLogs.length ? fLogs.map(function(l){
+      var pCell = l.photoUrl
+        ? (l.photoUrl.indexOf('http') === 0 ? '<a href="' + esc(l.photoUrl) + '" target="_blank" style="color:#059669;font-weight:700;">ดูรูป (Drive)</a>' : 'มีรูปในเครื่อง')
+        : '-';
+      return '<tr>' +
+        '<td style="font-size:12px;">' + esc(l.timestamp) + '</td>' +
+        '<td><span class="badge ' + (l.action === 'ยืม' ? 'b-used' : 'b-free') + '">' + esc(l.action) + '</span></td>' +
+        '<td><strong>' + esc(l.itemId) + '</strong><br/><span style="font-size:11px;color:#64748b;">' + esc(l.category) + '</span></td>' +
+        '<td><strong>' + esc(l.personName) + '</strong><br/><span style="font-size:11px;color:#64748b;">' + esc(l.vehicleNo || '-') + '</span></td>' +
+        '<td style="font-size:12px;">' + (l.borrowDays ? esc(l.borrowDays) + ' วัน • ' : '') + esc(l.dueDate || '-') + '</td>' +
+        '<td>' + pCell + '</td>' +
+      '</tr>';
+    }).join('') : '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:24px;">ยังไม่มีประวัติที่ตรงกับเงื่อนไข</td></tr>';
+  }
+
+  function toggleEditHolderFields() {
+    var st = document.getElementById('eStatus').value;
+    document.getElementById('eHolderWrap').classList.toggle('hidden', st !== 'กำลังใช้งาน');
+  }
+
+  function onAdminDevicePhoto(input, mode) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var img = new Image();
+      img.onload = function() {
+        var sc = Math.min(1, 720 / (img.width || 720));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * sc));
+        c.height = Math.max(1, Math.round(img.height * sc));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        STATE.adminDevicePhotoDataUrl = c.toDataURL('image/jpeg', 0.72);
+        var prev = document.getElementById(mode === 'add' ? 'nDevPhotoPrev' : 'eDevPhotoPrev');
+        if (prev) { prev.src = STATE.adminDevicePhotoDataUrl; prev.classList.remove('hidden'); }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function openEditItemModal(id) {
+    var item = STATE.adminItems.find(function(x){ return x.id === id; });
+    if (!item) return;
+    STATE.editOrigId = item.id;
+    STATE.adminDevicePhotoDataUrl = null;
+    var eInp = document.getElementById('eDevPhoto'); if (eInp) eInp.value = '';
+    var ePrev = document.getElementById('eDevPhotoPrev');
+    if (ePrev) {
+      if (item.devicePhotoUrl) { ePrev.src = driveImgSrc(item.devicePhotoUrl); ePrev.classList.remove('hidden'); }
+      else { ePrev.src = ''; ePrev.classList.add('hidden'); }
+    }
+    document.getElementById('eModalTitle').textContent = 'แก้ไขอุปกรณ์ ' + item.id;
+    document.getElementById('eId').value = item.id;
+    var catSel = document.getElementById('eCat');
+    if (Array.prototype.some.call(catSel.options, function(o){ return o.value === item.category; })) {
+      catSel.value = item.category;
+    }
+    document.getElementById('eModel').value = item.model || '';
+    document.getElementById('eStatus').value = item.status || 'ว่าง';
+    document.getElementById('eBorrower').value = item.borrowerName || '';
+    document.getElementById('eVehicle').value = item.vehicleNo || '';
+    document.getElementById('eDueDate').value = item.dueDate || '';
+    document.getElementById('eNote').value = item.note || '';
+    document.getElementById('btnDeleteItem').classList.toggle('hidden', item.status === 'กำลังใช้งาน');
+    toggleEditHolderFields();
+    openModal('editItemModal');
+  }
+
+  function saveEditItem() {
+    var newId = document.getElementById('eId').value.trim().toUpperCase();
+    var cat = document.getElementById('eCat').value;
+    var model = document.getElementById('eModel').value.trim();
+    var st = document.getElementById('eStatus').value;
+    var borrower = document.getElementById('eBorrower').value.trim();
+    var veh = document.getElementById('eVehicle').value.trim();
+    var due = document.getElementById('eDueDate').value;
+    var note = document.getElementById('eNote').value.trim();
+    if (!newId || !model) { toast('กรุณากรอกรหัสและชื่ออุปกรณ์', 'err'); return; }
+
+    if (hasGas()) {
+      var btn = document.getElementById('btnSaveEditItem');
+      btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+      callApi('adminEdit', { pin: STATE.adminPin, origId: STATE.editOrigId, itemId: newId, category: cat, model: model, status: st, borrowerName: borrower, vehicleNo: veh, dueDate: due, note: note, devicePhotoDataUrl: STATE.adminDevicePhotoDataUrl || '' })
+        .then(function(res){
+          btn.disabled = false; btn.textContent = 'บันทึกการแก้ไข';
+          if (!res || !res.ok) { toast((res && res.error) || 'แก้ไขไม่สำเร็จ', 'err'); return; }
+          STATE.adminItems = res.items; closeModal('editItemModal'); renderAdmin(); toast('บันทึกการแก้ไขแล้ว', 'ok');
+        })
+        .catch(function(e){ btn.disabled = false; btn.textContent = 'บันทึกการแก้ไข'; toast(e.message, 'err'); });
+    } else {
+      if (newId !== STATE.editOrigId && LOCAL_DB.items.some(function(x){ return x.id === newId; })) {
+        toast('รหัสอุปกรณ์ซ้ำในระบบ', 'err'); return;
+      }
+      var target = LOCAL_DB.items.find(function(x){ return x.id === STATE.editOrigId; });
+      if (!target) return;
+      target.id = newId; target.category = cat; target.model = model; target.status = st;
+      target.note = note; target.updatedAt = nowText();
+      if (STATE.adminDevicePhotoDataUrl) target.devicePhotoUrl = STATE.adminDevicePhotoDataUrl;
+      if (st === 'กำลังใช้งาน') {
+        target.borrowerName = borrower; target.vehicleNo = veh; target.dueDate = due;
+        if (!target.borrowedAt) target.borrowedAt = nowText();
+      } else {
+        target.borrowerName = ''; target.vehicleNo = ''; target.borrowedAt = ''; target.borrowDays = ''; target.dueDate = '';
+      }
+      saveLocal(); closeModal('editItemModal'); refreshAdmin(); toast('บันทึกการแก้ไขแล้ว', 'ok');
+    }
+  }
+
+  function deleteCurrentItem() {
+    if (!STATE.editOrigId) return;
+    if (hasGas()) {
+      callApi('adminDelete', { pin: STATE.adminPin, itemId: STATE.editOrigId })
+        .then(function(res){
+          if (!res || !res.ok) { toast((res && res.error) || 'ลบไม่สำเร็จ', 'err'); return; }
+          STATE.adminItems = res.items; closeModal('editItemModal'); renderAdmin(); toast('ลบอุปกรณ์แล้ว', 'info');
+        });
+    } else {
+      LOCAL_DB.items = LOCAL_DB.items.filter(function(x){ return x.id !== STATE.editOrigId; });
+      saveLocal(); closeModal('editItemModal'); refreshAdmin(); toast('ลบอุปกรณ์แล้ว', 'info');
+    }
+  }
+
+  function saveNewItem() {
+    var cat = document.getElementById('nCat').value;
+    var id = document.getElementById('nId').value.trim().toUpperCase();
+    var model = document.getElementById('nModel').value.trim();
+    if (!id || !model) { toast('กรุณากรอกรหัสและชื่ออุปกรณ์', 'err'); return; }
+    if (hasGas()) {
+      callApi('adminAdd', { pin: STATE.adminPin, category: cat, itemId: id, model: model, devicePhotoDataUrl: STATE.adminDevicePhotoDataUrl || '' })
+        .then(function(res){
+          if (!res || !res.ok) { toast((res && res.error) || 'ไม่สำเร็จ', 'err'); return; }
+          STATE.adminItems = res.items; closeModal('addItemModal'); renderAdmin(); toast('เพิ่ม ' + id + ' สำเร็จ', 'ok');
+        });
+    } else {
+      if (LOCAL_DB.items.some(function(x){ return x.id === id; })) { toast('รหัสซ้ำ', 'err'); return; }
+      LOCAL_DB.items.push({ id: id, category: cat, model: model, status: 'ว่าง', borrowerName: '', vehicleNo: '', borrowedAt: '', borrowDays: '', dueDate: '', photoUrl: '', devicePhotoUrl: STATE.adminDevicePhotoDataUrl || '', note: 'พร้อมใช้งาน', updatedAt: nowText() });
+      saveLocal(); closeModal('addItemModal'); refreshAdmin(); toast('เพิ่ม ' + id + ' สำเร็จ', 'ok');
+    }
+  }
+
+  function markFixed(id) {
+    if (hasGas()) {
+      callApi('adminFix', { pin: STATE.adminPin, itemId: id })
+        .then(function(res){
+          if (res && res.ok) { STATE.adminItems = res.items; renderAdmin(); toast('เปิดใช้งาน ' + id + ' แล้ว', 'ok'); }
+        });
+    } else {
+      var target = LOCAL_DB.items.find(function(x){ return x.id === id; });
+      if (target) { target.status = 'ว่าง'; target.note = 'ซ่อมเสร็จ'; saveLocal(); refreshAdmin(); }
+    }
+  }
+
+  /* ==================== REAL QR GENERATOR ==================== */
+  function buildQrSvg(code, size) {
+    size = size || 176;
+    if (typeof window.qrcode === 'function') {
+      try {
+        var qr = window.qrcode(0, 'M');
+        qr.addData(String(code || ''));
+        qr.make();
+        var count = qr.getModuleCount(), pad = 2, total = count + pad * 2, cell = size / total, rects = '';
+        for (var r = 0; r < count; r++) {
+          for (var c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) {
+              rects += '<rect x="' + ((c + pad) * cell).toFixed(2) + '" y="' + ((r + pad) * cell).toFixed(2) + '" width="' + (cell + 0.15).toFixed(2) + '" height="' + (cell + 0.15).toFixed(2) + '" fill="#0f172a"/>';
+            }
+          }
+        }
+        return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" xmlns="http://www.w3.org/2000/svg"><rect width="' + size + '" height="' + size + '" fill="#ffffff"/>' + rects + '</svg>';
+      } catch (e) {}
+    }
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" xmlns="http://www.w3.org/2000/svg"><rect width="' + size + '" height="' + size + '" fill="#ffffff"/><text x="50%" y="50%" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700" fill="#0f172a">' + esc(code) + '</text></svg>';
+  }
+
+  function getQrPayload(itemId) {
+    var base = (STATE.webAppUrl || '').trim();
+    if (!base) {
+      try { base = localStorage.getItem('eq_v4_base_url') || ''; } catch (e) {}
+    }
+    if (!base && window.location && window.location.protocol && window.location.protocol.indexOf('http') === 0) {
+      base = window.location.origin + window.location.pathname;
+    }
+    if (base && base.indexOf('http') === 0) {
+      var sep = base.indexOf('?') === -1 ? '?' : '&';
+      return base + sep + 'code=' + encodeURIComponent(itemId);
+    }
+    return itemId;
+  }
+
+  function updateQrBaseUrl(val) {
+    STATE.webAppUrl = String(val || '').trim();
+    try { localStorage.setItem('eq_v4_base_url', STATE.webAppUrl); } catch (e) {}
+    if (STATE.qrTarget) {
+      document.getElementById('qrSvgWrap').innerHTML = buildQrSvg(getQrPayload(STATE.qrTarget.id), 176);
+    }
+  }
+
+  function openQrModal(id) {
+    var item = STATE.adminItems.find(function(x){ return x.id === id; });
+    if (!item) return;
+    STATE.qrTarget = item;
+    var base = STATE.webAppUrl || '';
+    if (!base) { try { base = localStorage.getItem('eq_v4_base_url') || ''; } catch (e) {} }
+    document.getElementById('inQrBaseUrl').value = base;
+    document.getElementById('qrSvgWrap').innerHTML = buildQrSvg(getQrPayload(item.id), 176);
+    document.getElementById('qrTxtId').textContent = item.id;
+    document.getElementById('qrTxtModel').textContent = '[' + item.category + '] ' + item.model;
+    openModal('qrModal');
+  }
+
+  function exportLogsCsv() {
+    var lq = (document.getElementById('aLogSearch').value || '').trim().toLowerCase();
+    var lact = document.getElementById('aLogAction').value || 'all';
+    var fLogs = STATE.adminLogs.filter(function(l) {
+      if (lact !== 'all' && l.action !== lact) return false;
+      if (!lq) return true;
+      return (l.itemId + ' ' + l.category + ' ' + l.personName + ' ' + l.vehicleNo + ' ' + l.note).toLowerCase().indexOf(lq) !== -1;
+    });
+    var rows = [['Tx_ID', 'Timestamp', 'Action', 'Item_ID', 'Category', 'Person_Name', 'Vehicle_No', 'Borrow_Days', 'Due_Date', 'Photo_URL', 'Note']];
+    fLogs.forEach(function(l) {
+      rows.push([l.id, l.timestamp, l.action, l.itemId, l.category, l.personName, l.vehicleNo, l.borrowDays, l.dueDate, l.photoUrl, l.note]);
+    });
+    var csv = '\uFEFF' + rows.map(function(r){ return r.map(function(v){ return '"' + String(v || '').replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'equipment_history_' + todayIso() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast('ดาวน์โหลดไฟล์ประวัติ CSV (' + fLogs.length + ' รายการ) แล้ว', 'ok');
+  }
+
+  function openQrPrintSheet() {
+    var base = STATE.webAppUrl || '';
+    if (!base) { try { base = localStorage.getItem('eq_v4_base_url') || ''; } catch (e) {} }
+    document.getElementById('inPrintBaseUrl').value = base;
+    renderQrPrintGrid();
+    openModal('qrPrintModal');
+  }
+
+  function updatePrintBaseUrl(val) {
+    STATE.webAppUrl = String(val || '').trim();
+    try { localStorage.setItem('eq_v4_base_url', STATE.webAppUrl); } catch (e) {}
+    renderQrPrintGrid();
+  }
+
+  function renderQrPrintGrid() {
+    var grid = document.getElementById('qrPrintGrid');
+    if (!grid) return;
+    grid.innerHTML = STATE.adminItems.map(function(it) {
+      var payload = getQrPayload(it.id);
+      return '<div class="sticker-card">' +
+        '<div class="sticker-cat">' + esc(it.category) + '</div>' +
+        '<div style="display:flex;justify-content:center;">' + buildQrSvg(payload, 132) + '</div>' +
+        '<div style="font-family:monospace;font-size:16px;font-weight:800;margin-top:6px;color:#0f172a;">' + esc(it.id) + '</div>' +
+        '<div style="font-size:11px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(it.model) + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function downloadQrSvg() {
+    if (!STATE.qrTarget) return;
+    var it = STATE.qrTarget;
+    var payload = getQrPayload(it.id);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="290" viewBox="0 0 240 290"><rect x="4" y="4" width="232" height="282" rx="18" fill="#ffffff" stroke="#10b981" stroke-width="4"/><rect x="4" y="4" width="232" height="38" rx="14" fill="#10b981"/><text x="120" y="28" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#ffffff">' + esc(it.category) + '</text><g transform="translate(32, 54)">' + buildQrSvg(payload, 176) + '</g><text x="120" y="254" text-anchor="middle" font-family="monospace" font-size="20" font-weight="700" fill="#0f172a">' + esc(it.id) + '</text><text x="120" y="274" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#475569">' + esc(it.model) + '</text></svg>';
+    var blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = 'QR_' + it.id + '.svg';
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    toast('ดาวน์โหลด QR_' + it.id + '.svg แล้ว', 'ok');
+  }
+
+    function submitChangePin() {
+    var oldPin = document.getElementById('inOldPin').value.trim();
+    var newPin = document.getElementById('inNewPin').value.trim();
+    if (!oldPin || newPin.length < 4) { toast('รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร', 'err'); return; }
+    if (hasGas()) {
+      callApi('adminPin', { oldPin: oldPin, newPin: newPin })
+        .then(function(res){
+          if (!res || !res.ok) { toast((res && res.error) || 'ไม่สำเร็จ', 'err'); return; }
+          STATE.adminPin = newPin;
+          document.getElementById('inOldPin').value = '';
+          document.getElementById('inNewPin').value = '';
+          closeModal('changePinModal');
+          toast('เปลี่ยนรหัสผ่านเจ้าหน้าที่เรียบร้อยแล้ว', 'ok');
+        })
+        .catch(function(e){ toast(e.message, 'err'); });
+    } else {
+      toast('ในโหมดเชื่อมต่อ Google Sheets รหัสจะถูกบันทึกเข้าระบบปลอดภัยทันที', 'info');
+      closeModal('changePinModal');
+    }
+  }
+
+  function saveApiUrlAdmin() {
+    var val = (document.getElementById('inApiUrlAdmin').value || '').trim();
+    try { localStorage.setItem('eq_v4_api_url', val); } catch (e) {}
+    toast(val ? 'บันทึกลิงก์ API แล้ว กำลังโหลดข้อมูล...' : 'ล้างลิงก์ API แล้ว (ใช้โหมดพรีวิว)', 'ok');
+    if (val) refreshAdmin();
+  }
+
+  // Populate API URL field when entering Admin view
+  var _origEnterAdmin = enterAdminView;
+  enterAdminView = function() {
+    _origEnterAdmin();
+    var inp = document.getElementById('inApiUrlAdmin');
+    if (inp) inp.value = getApiUrl();
+  };
+
+  // Auto-read ?api= and ?code= from standard browser URL
+  (function() {
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      var apiParam = params.get('api');
+      if (apiParam && apiParam.indexOf('http') === 0) {
+        localStorage.setItem('eq_v4_api_url', apiParam.trim());
+      }
+      var codeParam = params.get('code');
+      if (codeParam) {
+        lookupItem(String(codeParam).trim().toUpperCase());
+      }
+    } catch (e) {}
+  })();
+</script>
+</body>
+</html>
